@@ -27,6 +27,12 @@ let mapDrag = null;
 const TILESERVER_KEY = 'dodekagon:tileserver';
 let tileServer = MAP.DEFAULT_TILE_SERVER;
 let tileProbeFailed = false;
+let tileStats = { ok: 0, err: 0, total: 0 };
+
+function paintTileStats() {
+  const n = svg.querySelector('#tile-stats');
+  if (n) n.textContent = `Kacheln: ${tileStats.ok}/${tileStats.total} geladen${tileStats.err ? ` · ${tileStats.err} fehlgeschlagen` : ''}`;
+}
 
 function probeTiles() {
   tileProbeFailed = false;
@@ -335,7 +341,13 @@ function renderMapMode() {
   const H = svg.clientHeight || 600;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
-  svg.appendChild(R.hSvg(R.h('g', { id: 'map-layer' }, MAP.mapTilesSpec(mapState, W, H, tileServer))));
+  const layer = R.hSvg(R.h('g', { id: 'map-layer' }, MAP.mapTilesSpec(mapState, W, H, tileServer)));
+  svg.appendChild(layer);
+  tileStats = { ok: 0, err: 0, total: layer.childNodes.length };
+  for (const img of layer.querySelectorAll('image')) {
+    img.addEventListener('load', () => { tileStats.ok++; paintTileStats(); });
+    img.addEventListener('error', () => { tileStats.err++; paintTileStats(); });
+  }
   const ov = [];
   if (mapSel) ov.push(...MAP.mapSelectionSpec(mapState, mapSel, W, H));
   if (selDrag) {
@@ -360,6 +372,10 @@ function renderMapMode() {
       'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4,
     }, ['⚠ Kacheln konnten nicht geladen werden – Internetverbindung/Adblocker prüfen oder anderen Kachelserver oben wählen']));
   }
+  ov.push(R.h('text', {
+    id: 'tile-stats', x: 8, y: H - 24, 'font-size': 11, 'font-family': 'sans-serif', fill: '#333',
+    'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3,
+  }, [`Kacheln: 0/${tileStats.total} geladen`]));
   ov.push(MAP.mapAttributionSpec(W, H, MAP.tileAttribution(tileServer)));
   svg.appendChild(R.hSvg(R.h('g', { id: 'map-overlay', 'pointer-events': 'none' }, ov)));
   $('#btn-apply-area').disabled = !mapSel;
@@ -458,14 +474,6 @@ svg.addEventListener('pointerdown', (e) => {
     svg.setPointerCapture(e.pointerId);
     return;
   }
-  if (placeType) {
-    const wpt = toWorld(e);
-    mutate(() => {
-      const el = M.addElement(plan, placeType, wpt);
-      selectionId = el.id;
-    });
-    return;
-  }
   const elNode = e.target.closest ? e.target.closest('g.element') : null;
   if (elNode) {
     selectionId = elNode.getAttribute('data-el-id');
@@ -475,6 +483,14 @@ svg.addEventListener('pointerdown', (e) => {
     dragSnapshot = M.serializePlan(plan);
     svg.setPointerCapture(e.pointerId);
     renderAll();
+    return;
+  }
+  if (placeType) {
+    const wpt = toWorld(e);
+    mutate(() => {
+      const el = M.addElement(plan, placeType, wpt);
+      selectionId = el.id;
+    });
     return;
   }
   drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty };
@@ -894,6 +910,8 @@ function renderPlansDialog() {
 }
 
 function init() {
+  window.addEventListener('error', (e) => toast(`JS-Fehler: ${e.message}`));
+  window.addEventListener('unhandledrejection', (e) => toast(`Fehler: ${(e.reason && e.reason.message) || e.reason}`));
   buildPalette();
   bindToolbar();
   let loaded = false;

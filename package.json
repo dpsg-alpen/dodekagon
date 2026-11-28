@@ -8,5 +8,8 @@
     "start": "node server.js",
     "serve": "node server.js",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
   }
 }
