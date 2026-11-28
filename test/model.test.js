@@ -153,7 +153,7 @@ test('jurteSnap: Seiten-Snap (Eckstangen treffen aufeinander, Abstand = 2*Apothe
   assert.equal(s.rotation, a.rotation);
 });
 
-test('jurteSnap: Eckstangen-Snap (Abstand = 2*r, Drehung +30°)', () => {
+test('jurteSnap: Eckstangen-Snap (Abstand = 2*r, Drehung auf Stangen-Raster)', () => {
   const p = createPlan({ width: 300, height: 300, gridSize: 5 });
   addElement(p, 'jurte', { x: 50, y: 50 });
   const b = addElement(p, 'jurte', { x: 200, y: 200 });
@@ -161,7 +161,50 @@ test('jurteSnap: Eckstangen-Snap (Abstand = 2*r, Drehung +30°)', () => {
   assert.ok(s, 'kein Snap');
   assert.equal(s.kind, 'corner');
   assert.ok(Math.abs(s.x - 56) < 1e-9 && Math.abs(s.y - 50) < 1e-9);
-  assert.equal(s.rotation, 30);
+  assert.equal(s.rotation, 0);
+});
+
+test('jurteSnap: Superjurte snapt Eckstange-an-Eckstange an Jurte (typuebergreifend)', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'superjurte', { x: 200, y: 200 });
+  const s = jurteSnap(p, b, 57.2, 49.9);
+  assert.ok(s, 'kein Snap');
+  assert.equal(s.kind, 'corner');
+  assert.ok(Math.abs(s.x - 57) < 1e-9 && Math.abs(s.y - 50) < 1e-9);
+  assert.equal(s.rotation, 0);
+});
+
+test('jurteSnap: gleicher Jurten-Typ -> Seiten-Snap (Superjurte an Superjurte)', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'superjurte', { x: 50, y: 50 });
+  const b = addElement(p, 'superjurte', { x: 200, y: 200 });
+  const ap = 4 * Math.cos(Math.PI / 16);
+  const phi = -90 + 3.5 * 22.5;
+  const ziel = { x: 50 + 2 * ap * Math.cos((phi * Math.PI) / 180), y: 50 + 2 * ap * Math.sin((phi * Math.PI) / 180) };
+  const s = jurteSnap(p, b, ziel.x + 0.3, ziel.y - 0.2);
+  assert.ok(s && s.kind === 'edge', `erwartet edge, got ${s && s.kind}`);
+  assert.ok(Math.abs(s.x - ziel.x) < 1e-9 && Math.abs(s.y - ziel.y) < 1e-9);
+});
+
+test('jurteConnections: Jurte + Gigajurte an Eckstange -> corner', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const g = addElement(p, 'gigajurte', { x: 200, y: 200 });
+  updateElement(p, g.id, { x: 57.5, y: 50, rotation: 10 });
+  const c = jurteConnections(p);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].kind, 'corner');
+});
+
+test('rotateElement: Superjurte dreht in 22.5°-Schritten, Gigajurte in 20°', () => {
+  const p = createPlan();
+  const s = addElement(p, 'superjurte', { x: 50, y: 50 });
+  rotateElement(p, s.id, 40);
+  assert.equal(s.rotation, 45);
+  const g = addElement(p, 'gigajurte', { x: 80, y: 50 });
+  rotateElement(p, g.id, 30);
+  assert.equal(g.rotation, 40);
 });
 
 test('jurteSnap: keine Snap bei grossem Abstand, nur fuer Jurten', () => {

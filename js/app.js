@@ -1,4 +1,4 @@
-import { SYMBOLS, CATEGORIES } from './symbols.js';
+import { SYMBOLS, CATEGORIES, isJurteType } from './symbols.js';
 import * as M from './model.js';
 import * as R from './render.js';
 import * as MAP from './map.js';
@@ -108,7 +108,7 @@ function toWorld(e) {
 
 function placeElementAt(type, wpt) {
   const el = M.addElement(plan, type, wpt);
-  if (el.type === 'jurte') {
+  if (isJurteType(el.type)) {
     const js = M.jurteSnap(plan, el, el.x, el.y);
     if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
   }
@@ -190,7 +190,7 @@ function buildPalette() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sym' + (placeType === type ? ' active' : '');
-      b.title = type === 'jurte' ? `${sym.label} – rastet an anderen Jurten an Seiten-/Eckstangen ein (Jurtenburg)` : sym.label;
+      b.title = sym.jurteCorners ? `${sym.label} – ${sym.jurteCorners} Eckstangen, rastet an anderen Jurten an Seiten-/Eckstangen ein (Jurtenburg)` : sym.label;
       b.draggable = true;
       b.appendChild(symbolIcon(type, 40, 30));
       const span = document.createElement('span');
@@ -524,7 +524,7 @@ svg.addEventListener('pointermove', (e) => {
   if (drag.mode === 'move') {
     const rawX = wpt.x + drag.dx;
     const rawY = wpt.y + drag.dy;
-    const js = el.type === 'jurte' ? M.jurteSnap(plan, el, rawX, rawY) : null;
+    const js = isJurteType(el.type) ? M.jurteSnap(plan, el, rawX, rawY) : null;
     if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
     else M.moveElement(plan, el.id, rawX, rawY);
   } else if (drag.mode === 'resize') {

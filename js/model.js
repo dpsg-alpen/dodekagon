@@ -1,4 +1,4 @@
-import { SYMBOLS } from './symbols.js';
+import { SYMBOLS, isJurteType, jurteCorners } from './symbols.js';
 
 export const PLAN_VERSION = 1;
 export const MIN_SIZE = 1;
@@ -119,35 +119,43 @@ function norm360(a) {
 export function rotateElement(plan, id, deg) {
   const el = getElement(plan, id);
   if (!el) return null;
-  const step = el.type === 'jurte' ? 30 : 15;
+  const step = isJurteType(el.type) ? 360 / jurteCorners(el.type) : 15;
   el.rotation = norm360(Math.round(deg / step) * step);
   return el;
 }
 
 export function jurteSnap(plan, el, x, y) {
-  if (!el || el.type !== 'jurte') return null;
+  if (!el || !isJurteType(el.type)) return null;
+  const nA = jurteCorners(el.type);
+  const stepA = 360 / nA;
   const r = Math.min(el.w, el.h) / 2;
-  const ap = r * Math.cos(Math.PI / 12);
+  const ap = r * Math.cos(Math.PI / nA);
   const threshold = Math.max(plan.gridSize, ap * 0.8);
   let best = null;
   for (const other of plan.elements) {
-    if (other === el || other.type !== 'jurte') continue;
+    if (other === el || !isJurteType(other.type)) continue;
+    const nB = jurteCorners(other.type);
+    const stepB = 360 / nB;
     const ro = Math.min(other.w, other.h) / 2;
-    const apo = ro * Math.cos(Math.PI / 12);
-    for (let i = 0; i < 12; i++) {
-      const aEdge = ((other.rotation - 75 + i * 30) * Math.PI) / 180;
-      const ex = other.x + Math.cos(aEdge) * (ap + apo);
-      const ey = other.y + Math.sin(aEdge) * (ap + apo);
-      const de = Math.hypot(ex - x, ey - y);
-      if (de <= threshold && (!best || de < best.d)) {
-        best = { d: de, x: ex, y: ey, rotation: norm360(other.rotation), kind: 'edge' };
-      }
-      const aVert = ((other.rotation - 90 + i * 30) * Math.PI) / 180;
-      const vx = other.x + Math.cos(aVert) * (r + ro);
-      const vy = other.y + Math.sin(aVert) * (r + ro);
+    const apo = ro * Math.cos(Math.PI / nB);
+    for (let i = 0; i < nB; i++) {
+      const phiVert = other.rotation - 90 + i * stepB;
+      const radV = (phiVert * Math.PI) / 180;
+      const vx = other.x + Math.cos(radV) * (r + ro);
+      const vy = other.y + Math.sin(radV) * (r + ro);
       const dv = Math.hypot(vx - x, vy - y);
       if (dv <= threshold && (!best || dv < best.d)) {
-        best = { d: dv, x: vx, y: vy, rotation: norm360(other.rotation + 30), kind: 'corner' };
+        best = { d: dv, x: vx, y: vy, rotation: norm360(phiVert + 270) % stepA, kind: 'corner' };
+      }
+      if (nA === nB) {
+        const phiEdge = other.rotation - 90 + (i + 0.5) * stepB;
+        const radE = (phiEdge * Math.PI) / 180;
+        const ex = other.x + Math.cos(radE) * (ap + apo);
+        const ey = other.y + Math.sin(radE) * (ap + apo);
+        const de = Math.hypot(ex - x, ey - y);
+        if (de <= threshold && (!best || de < best.d)) {
+          best = { d: de, x: ex, y: ey, rotation: norm360(other.rotation), kind: 'edge' };
+        }
       }
     }
   }
@@ -164,20 +172,26 @@ export function jurteSnap(plan, el, x, y) {
 
 export function jurteConnections(plan) {
   const out = [];
-  const jurtas = plan.elements.filter((e) => e.type === 'jurte');
-  for (let i = 0; i < jurtas.length; i++) {
-    for (let j = i + 1; j < jurtas.length; j++) {
-      const a = jurtas[i];
-      const b = jurtas[j];
+  const js = plan.elements.filter((e) => isJurteType(e.type));
+  for (let i = 0; i < js.length; i++) {
+    for (let j = i + 1; j < js.length; j++) {
+      const a = js[i];
+      const b = js[j];
+      const na = jurteCorners(a.type);
+      const nb = jurteCorners(b.type);
       const ra = Math.min(a.w, a.h) / 2;
       const rb = Math.min(b.w, b.h) / 2;
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const rotAligned = norm360(a.rotation - b.rotation) % 30 === 0;
-      if (!rotAligned) continue;
       if (Math.abs(d - (ra + rb)) < 0.1) {
         out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, kind: 'corner' });
-      } else if (Math.abs(d - (ra * Math.cos(Math.PI / 12) + rb * Math.cos(Math.PI / 12))) < 0.1) {
-        out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, kind: 'edge' });
+        continue;
+      }
+      if (na === nb) {
+        const step = 360 / na;
+        const apSum = (ra + rb) * Math.cos(Math.PI / na);
+        if (norm360(a.rotation - b.rotation) % step === 0 && Math.abs(d - apSum) < 0.1) {
+          out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, kind: 'edge' });
+        }
       }
     }
   }

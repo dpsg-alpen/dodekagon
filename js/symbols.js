@@ -18,36 +18,47 @@ function labelText(el, text, factor = 0.42) {
   }, [text]);
 }
 
-export const SYMBOLS = {
-  jurte: {
-    label: 'Jurte', category: 'unterkunft', defaultSize: { w: 6, h: 6 }, color: '#c07f2e',
+function jurteSymbol(label, corners, sizeM, color) {
+  return {
+    label,
+    category: 'unterkunft',
+    defaultSize: { w: sizeM, h: sizeM },
+    color,
+    jurteCorners: corners,
     draw(h, el) {
       const r = Math.min(el.w, el.h) / 2;
-      const n = 12;
-      const corner = (i) => {
-        const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+      const n = corners;
+      const step = 360 / n;
+      const cornerPt = (i) => {
+        const a = ((-90 + i * step) * Math.PI) / 180;
         return { x: Math.cos(a) * r, y: Math.sin(a) * r };
       };
       const pts = [];
       for (let i = 0; i < n; i++) {
-        const c = corner(i);
+        const c = cornerPt(i);
         pts.push(`${c.x.toFixed(3)},${c.y.toFixed(3)}`);
       }
       const kids = [
         h('polygon', { points: pts.join(' '), ...shape(el, { 'fill-opacity': 0.22, 'stroke-width': 0.45 }) }),
       ];
       for (let i = 0; i < n; i++) {
-        const c = corner(i);
+        const c = cornerPt(i);
         kids.push(h('line', { x1: 0, y1: 0, x2: c.x, y2: c.y, stroke: el.color, 'stroke-width': 0.12, 'stroke-opacity': 0.35 }));
       }
-      kids.push(h('circle', { cx: 0, cy: 0, r: r * 0.13, fill: el.color, stroke: '#fff', 'stroke-width': 0.08 }));
+      kids.push(h('circle', { cx: 0, cy: 0, r: Math.max(r * 0.13, 0.3), fill: el.color, stroke: '#fff', 'stroke-width': 0.08 }));
       for (let i = 0; i < n; i++) {
-        const c = corner(i);
-        kids.push(h('circle', { cx: c.x, cy: c.y, r: r * 0.1, fill: el.color, stroke: '#fff', 'stroke-width': 0.06 }));
+        const c = cornerPt(i);
+        kids.push(h('circle', { cx: c.x, cy: c.y, r: Math.max(r * 0.1, 0.22), fill: el.color, stroke: '#fff', 'stroke-width': 0.06 }));
       }
       return kids;
     },
-  },
+  };
+}
+
+export const SYMBOLS = {
+  jurte: jurteSymbol('Jurte (6 m)', 12, 6, '#c07f2e'),
+  superjurte: jurteSymbol('Superjurte (8 m)', 16, 8, '#b0532f'),
+  gigajurte: jurteSymbol('Gigajurte (9 m)', 18, 9, '#8a5fc0'),
   zelt: {
     label: 'Zelt (SG30)', category: 'unterkunft', defaultSize: { w: 5, h: 6 }, color: '#4e7fc0',
     draw(h, el) {
@@ -270,3 +281,11 @@ export const SYMBOLS = {
     draw() { return []; },
   },
 };
+
+export function isJurteType(type) {
+  return Boolean(SYMBOLS[type] && SYMBOLS[type].jurteCorners);
+}
+
+export function jurteCorners(type) {
+  return SYMBOLS[type] && SYMBOLS[type].jurteCorners ? SYMBOLS[type].jurteCorners : 0;
+}

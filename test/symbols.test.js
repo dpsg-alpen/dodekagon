@@ -27,6 +27,25 @@ test('draw liefert Knoten-Spezifikationen', () => {
   }
 });
 
+test('Jurtenfamilie: Jurte 6m/12, Superjurte 8m/16, Gigajurte 9m/18 als echte n-Ecke', () => {
+  const check = (type, size, corners) => {
+    const s = SYMBOLS[type];
+    assert.ok(s, `${type} fehlt`);
+    assert.equal(s.defaultSize.w, size);
+    assert.equal(s.defaultSize.h, size);
+    assert.equal(s.jurteCorners, corners);
+    const nodes = s.draw(h, { w: size, h: size, color: s.color, label: '' });
+    const poly = nodes.find((n) => n.tag === 'polygon');
+    assert.equal(poly.attrs.points.split(' ').length, corners, `${type}: Eckenzahl`);
+    assert.equal(nodes.filter((n) => n.tag === 'circle' && n.attrs.cx !== 0).length, corners, `${type}: Eckstangen`);
+    assert.equal(nodes.filter((n) => n.tag === 'circle' && n.attrs.cx === 0).length, 1, `${type}: Mittelstange`);
+    assert.equal(nodes.filter((n) => n.tag === 'line').length, corners, `${type}: Speichen`);
+  };
+  check('jurte', 6, 12);
+  check('superjurte', 8, 16);
+  check('gigajurte', 9, 18);
+});
+
 test('Pfadfinder-Standardsymbole sind vorhanden', () => {
   for (const t of ['jurte', 'zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'fahnenmast', 'eingang', 'parkplatz', 'see', 'wald', 'weg']) {
     assert.ok(SYMBOLS[t], `Symbol fehlt: ${t}`);

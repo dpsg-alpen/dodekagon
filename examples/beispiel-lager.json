@@ -28,6 +28,8 @@
     { "id": "bsp-12", "type": "lagerfeuer", "x": 80, "y": 54, "w": 8, "h": 8, "rotation": 0, "label": "Lagerfeuer", "color": "#d2691e" },
     { "id": "bsp-13", "type": "buehne", "x": 95, "y": 54, "w": 10, "h": 6, "rotation": 0, "label": "Bühne", "color": "#b0532f" },
     { "id": "bsp-14", "type": "jurte", "x": 56, "y": 38, "w": 6, "h": 6, "rotation": 0, "label": "Jurte", "color": "#c07f2e" },
+    { "id": "bsp-27", "type": "superjurte", "x": 65, "y": 30, "w": 8, "h": 8, "rotation": 0, "label": "Superjurte", "color": "#b0532f" },
+    { "id": "bsp-28", "type": "gigajurte", "x": 73.5, "y": 30, "w": 9, "h": 9, "rotation": 10, "label": "Gigajurte", "color": "#8a5fc0" },
     { "id": "bsp-15", "type": "kohtenplatz", "x": 56, "y": 50, "w": 9, "h": 9, "rotation": 0, "label": "Kohtenplatz", "color": "#8a5fc0" },
     { "id": "bsp-16", "type": "zelt", "x": 34, "y": 28, "w": 5, "h": 6, "rotation": 0, "label": "Zelt 1", "color": "#4e7fc0" },
     { "id": "bsp-17", "type": "zelt", "x": 42, "y": 28, "w": 5, "h": 6, "rotation": 0, "label": "Zelt 2", "color": "#4e7fc0" },
