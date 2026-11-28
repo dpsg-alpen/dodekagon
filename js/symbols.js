@@ -23,23 +23,28 @@ export const SYMBOLS = {
     label: 'Jurte', category: 'unterkunft', defaultSize: { w: 6, h: 6 }, color: '#c07f2e',
     draw(h, el) {
       const r = Math.min(el.w, el.h) / 2;
-      const rc = r * 0.2;
-      const kids = [
-        h('circle', { cx: 0, cy: 0, r, ...shape(el, { 'fill-opacity': 0.22, 'stroke-width': 0.45 }) }),
-        h('circle', { cx: 0, cy: 0, r: r * 0.62, fill: 'none', stroke: el.color, 'stroke-width': 0.12, 'stroke-opacity': 0.5 }),
-        h('circle', { cx: 0, cy: 0, r: rc, fill: '#fff', stroke: el.color, 'stroke-width': 0.25 }),
-      ];
       const n = 12;
+      const corner = (i) => {
+        const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+      };
+      const pts = [];
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        if (Math.abs(a - Math.PI / 2) < Math.PI / n) continue;
-        kids.push(h('line', {
-          x1: Math.cos(a) * rc, y1: Math.sin(a) * rc,
-          x2: Math.cos(a) * r, y2: Math.sin(a) * r,
-          stroke: el.color, 'stroke-width': 0.18,
-        }));
+        const c = corner(i);
+        pts.push(`${c.x.toFixed(3)},${c.y.toFixed(3)}`);
       }
-      kids.push(h('path', { d: `M ${-1} ${r} L 0 ${r * 0.72} L 1 ${r}`, fill: 'none', stroke: el.color, 'stroke-width': 0.32 }));
+      const kids = [
+        h('polygon', { points: pts.join(' '), ...shape(el, { 'fill-opacity': 0.22, 'stroke-width': 0.45 }) }),
+      ];
+      for (let i = 0; i < n; i++) {
+        const c = corner(i);
+        kids.push(h('line', { x1: 0, y1: 0, x2: c.x, y2: c.y, stroke: el.color, 'stroke-width': 0.12, 'stroke-opacity': 0.35 }));
+      }
+      kids.push(h('circle', { cx: 0, cy: 0, r: r * 0.13, fill: el.color, stroke: '#fff', 'stroke-width': 0.08 }));
+      for (let i = 0; i < n; i++) {
+        const c = corner(i);
+        kids.push(h('circle', { cx: c.x, cy: c.y, r: r * 0.1, fill: el.color, stroke: '#fff', 'stroke-width': 0.06 }));
+      }
       return kids;
     },
   },
