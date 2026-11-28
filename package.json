@@ -1,0 +1,12 @@
+{
+  "name": "dodekagon",
+  "version": "0.1.0",
+  "description": "Lage- und Aufbaupläne für Pfadfinderveranstaltungen zeichnen – inkl. Flächenauswahl auf OpenStreetMap",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "serve": "node server.js",
+    "test": "node --test"
+  }
+}

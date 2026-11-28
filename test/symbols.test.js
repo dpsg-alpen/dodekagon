@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SYMBOLS, CATEGORIES } from '../js/symbols.js';
+import { h } from '../js/spec.js';
+
+const categoryIds = new Set(CATEGORIES.map((c) => c.id));
+
+test('jedes Symbol hat vollständige Metadaten', () => {
+  for (const [type, sym] of Object.entries(SYMBOLS)) {
+    assert.ok(sym.label, `${type}: label fehlt`);
+    assert.ok(categoryIds.has(sym.category), `${type}: unbekannte Kategorie ${sym.category}`);
+    assert.ok(sym.defaultSize.w > 0 && sym.defaultSize.h > 0, `${type}: defaultSize ungültig`);
+    assert.match(sym.color, /^#[0-9a-fA-F]{6}$/, `${type}: color ungültig`);
+    assert.equal(typeof sym.draw, 'function', `${type}: draw fehlt`);
+  }
+});
+
+test('draw liefert Knoten-Spezifikationen', () => {
+  for (const [type, sym] of Object.entries(SYMBOLS)) {
+    const nodes = sym.draw(h, { w: sym.defaultSize.w, h: sym.defaultSize.h, color: sym.color, label: 'X' });
+    assert.ok(Array.isArray(nodes), `${type}: draw muss Array liefern`);
+    for (const n of nodes) {
+      assert.equal(typeof n.tag, 'string', `${type}: Knoten ohne tag`);
+      assert.equal(typeof n.attrs, 'object', `${type}: Knoten ohne attrs`);
+      assert.ok(Array.isArray(n.children), `${type}: Knoten ohne children`);
+    }
+  }
+});
+
+test('Pfadfinder-Standardsymbole sind vorhanden', () => {
+  for (const t of ['jurte', 'zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'fahnenmast', 'eingang', 'parkplatz', 'see', 'wald', 'weg']) {
+    assert.ok(SYMBOLS[t], `Symbol fehlt: ${t}`);
+  }
+});

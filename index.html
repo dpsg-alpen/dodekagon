@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dodekagon – Lagepläne für Pfadfinderveranstaltungen</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,3 29,27 3,27' fill='%232f5d3a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="toolbar">
+  <span id="app-title">⛺ Dodekagon</span>
+  <div class="group">
+    <button type="button" id="btn-new" title="Neuen Plan erstellen">Neu</button>
+    <button type="button" id="btn-example" title="Beispiel-Zeltlager laden">Beispiel</button>
+    <button type="button" id="btn-open" title="Plan aus JSON-Datei öffnen">Öffnen…</button>
+    <button type="button" id="btn-save" title="Plan als JSON-Datei speichern (Strg+S)">Speichern</button>
+    <button type="button" id="btn-plans" title="Pläne im Browser verwalten">Pläne…</button>
+  </div>
+  <div class="group">
+    <button type="button" id="btn-png" title="Als PNG exportieren (ohne Hintergrundkarte)">PNG</button>
+    <button type="button" id="btn-svg" title="Als SVG exportieren (ohne Hintergrundkarte)">SVG</button>
+    <button type="button" id="btn-print" title="Drucken / als PDF speichern (mit Hintergrundkarte)">Drucken</button>
+  </div>
+  <div class="group">
+    <button type="button" id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
+    <button type="button" id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
+  </div>
+  <div class="group">
+    <span>Karte:</span>
+    <button type="button" id="btn-map" title="OpenStreetMap öffnen, um eine Fläche auszuwählen">🗺 Karte</button>
+    <button type="button" id="btn-select-area" title="Rechteck auf der Karte aufziehen" hidden>Fläche wählen</button>
+    <button type="button" id="btn-apply-area" title="Ausgewählte Fläche als Planfläche übernehmen" hidden>Übernehmen</button>
+    <button type="button" id="btn-clear-map" title="Hintergrundkarte entfernen" hidden>Karte entfernen</button>
+  </div>
+  <div class="group">
+    <label><input type="checkbox" id="chk-grid" checked> Raster</label>
+    <label><input type="checkbox" id="chk-legend" checked> Legende</label>
+    <label><input type="checkbox" id="chk-compass" checked> Nordpfeil</label>
+    <label><input type="checkbox" id="chk-scalebar" checked> Maßstab</label>
+    <label><input type="checkbox" id="chk-title" checked> Titel</label>
+  </div>
+  <div class="group">
+    <label>Raster <input type="number" id="grid-size" min="0.5" max="50" step="0.5" value="5"> m</label>
+    <label>Plan <input type="number" id="plan-w" min="20" max="4000" step="5" value="200"> × <input type="number" id="plan-h" min="20" max="4000" step="5" value="140"> m</label>
+  </div>
+  <div class="group">
+    <button type="button" id="btn-zoom-out" title="Verkleinern">−</button>
+    <span id="zoom-label">100 %</span>
+    <button type="button" id="btn-zoom-in" title="Vergrößern">+</button>
+    <button type="button" id="btn-zoom-fit" title="Gesamten Plan bzw. Kartenfläche anzeigen">Anpassen</button>
+  </div>
+</header>
+<div id="main">
+  <aside id="palette"></aside>
+  <div id="canvas-wrap">
+    <svg id="canvas" tabindex="0"></svg>
+    <div id="statusbar"><span id="status-pos"></span><span id="status-sel"></span></div>
+  </div>
+  <aside id="sidebar">
+    <section>
+      <h2>Plan</h2>
+      <div class="field"><label for="meta-title">Titel</label><input id="meta-title" type="text"></div>
+      <div class="field"><label for="meta-event">Veranstaltung</label><input id="meta-event" type="text"></div>
+      <div class="field"><label for="meta-date">Datum</label><input id="meta-date" type="text"></div>
+      <div class="field"><label for="meta-author">Erstellt von</label><input id="meta-author" type="text"></div>
+      <div class="field"><label for="plan-name">Dateiname</label><input id="plan-name" type="text"></div>
+    </section>
+    <section>
+      <h2>Eigenschaften</h2>
+      <div id="props-empty">Element auf der Fläche auswählen…</div>
+      <div id="props-body" hidden>
+        <div class="field"><label for="prop-label">Beschriftung</label><input id="prop-label" type="text"></div>
+        <div class="field"><label for="prop-color">Farbe</label><input id="prop-color" type="color"></div>
+        <div class="field"><label for="prop-w">Breite (m)</label><input id="prop-w" type="number" min="1" step="1"></div>
+        <div class="field"><label for="prop-h">Höhe (m)</label><input id="prop-h" type="number" min="1" step="1"></div>
+        <div class="field"><label for="prop-rot">Drehung (°)</label><input id="prop-rot" type="number" min="0" max="359" step="15"></div>
+        <div class="row">
+          <button type="button" id="btn-dup">Duplizieren</button>
+          <button type="button" id="btn-del">Löschen</button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Elemente</h2>
+      <ul id="element-list"></ul>
+    </section>
+  </aside>
+</div>
+<dialog id="plans-dialog">
+  <h2>Gespeicherte Pläne</h2>
+  <div class="plans-save-row">
+    <input id="plans-name" type="text" placeholder="Name für den aktuellen Plan">
+    <button type="button" id="plans-save">Im Browser speichern</button>
+  </div>
+  <ul id="plans-list"></ul>
+  <form method="dialog"><button>Schließen</button></form>
+</dialog>
+<input type="file" id="file-input" accept=".json,application/json" hidden>
+<div id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+# ⛺ Dodekagon
+
+Webanwendung zum Zeichnen von **Lage- und Aufbauplänen für Pfadfinderveranstaltungen**
+(Zeltlager, Hajk, Diözesanveranstaltungen …). Ohne Installation, ohne Build-Schritt,
+komplett clientseitig – ideal fürs Teilen im Stamm oder als GitHub Pages.
+
+## Starten
+
+```bash
+npm start          # = node server.js
+# dann öffnen: http://localhost:8000
+```
+
+Jeder andere statische Datei-Server funktioniert ebenfalls (z. B. `python3 -m http.server`),
+weil die App nur aus statischen Dateien besteht. ES-Module erfordern `http(s)`, nicht `file://`.
+
+## Bedienung
+
+- **Symbol platzieren:** Links in der Palette auf ein Symbol klicken (oder es per Drag & Drop
+  auf die Fläche ziehen), dann auf die Fläche klicken. Esc oder Rechtsklick beendet den Modus.
+- **Verschieben:** Element anklicken und ziehen. Pfeiltasten verschieben die Auswahl
+  (Rasterweite, mit Shift 1 m).
+- **Größe/Drehung:** Blaue Griffe an der Auswahl (unten rechts = Größe, oben = Drehung in 15°-Schritten).
+- **Eigenschaften:** Beschriftung, Farbe, Breite/Höhe, Drehung rechts im Panel; Doppelklick auf
+  ein Element springt direkt ins Beschriftungsfeld.
+- **Raster:** einstellbar in Metern (Standard 5 m). Plan-Größe ebenfalls in Metern änderbar.
+- **Ansichten:** Raster, Legende, Nordpfeil, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar.
+- **Rückgängig/Wiederholen:** Strg+Z / Strg+Y (auch für alle anderen Aktionen).
+- **Speichern/Laden:** als JSON-Datei (Speichern/Öffnen, Strg+S) oder benannt im Browser
+  (Pläne…, localStorage). Der aktuelle Stand wird automatisch als Autosave zwischengespeichert.
+- **Export:** PNG und SVG (Vektor, ohne Hintergrundkarte) sowie Drucken → PDF (dabei wird die
+  Hintergrundkarte mit ausgegeben).
+
+### Fläche auf einer Karte auswählen (OpenStreetMap)
+
+Über **🗺 Karte** öffnet sich eine Kartenansicht mit Kacheln von OpenStreetMap
+(`tile.openstreetmap.org`, Web-Mercator). Dort kann man:
+
+1. die Karte verschieben (Ziehen) und zoomen (Mausrad oder +/−),
+2. mit **Fläche wählen** ein Rechteck aufziehen – die reale Größe in Metern wird angezeigt,
+3. mit **Übernehmen** die Fläche als Planfläche setzen: Die Plan-Größe (in m) wird automatisch
+   aus der Auswahl berechnet und die Karte wird als Hintergrund unter den Lageplan gelegt
+   (halbtransparent, mit „Karte © OpenStreetMap-Mitwirkende“-Hinweis).
+
+„Karte entfernen“ löscht den Hintergrund wieder. Beim Export als PNG/SVG wird die Karte aus
+lizenz-/technikbedingten Gründen (CORS der Kacheln) nicht eingebettet; über **Drucken → PDF**
+wird sie mit ausgegeben.
+
+## Symbol-Palette
+
+Zelte & Unterkünfte: Jurte, Zelt (SG30), Kohtenplatz · Lager-Infrastruktur: Bühne, Lagerfeuer,
+Küche/Kochstelle, WC/Sanitär, Saniposten, Strom/Generator, Materiallager, Müllplatz,
+Fahnenmast, Eingang/Tor, Parkplatz · Gelände & Natur: Weg/Pfad, See/Gewässer, Wald/Bäume,
+Wiese/Spielfeld · Markierungen: Absperrung, Rechteck, Kreis, Pfeil, Text.
+
+## Technik
+
+- Reines HTML/CSS/JS (ES-Module), **keine Abhängigkeiten**, SVG als Zeichenfläche.
+- `js/model.js` – Planmodell, Serialisierung, Undo-History (DOM-frei, per `node --test` getestet)
+- `js/symbols.js` – Symboldefinitionen (DOM-frei, getestet)
+- `js/map.js` – Web-Mercator-Mathematik & OSM-Kacheln (DOM-frei, getestet)
+- `js/render.js` – SVG-Rendering, Legende/Maßstab/Nordpfeil, PNG/SVG-Export
+- `js/app.js` – UI, Maus-Interaktion, Kartenmodus
+- Pläne sind JSON-Dateien (`examples/beispiel-lager.json` ist ein ladbares Beispiel).
+
+## Tests
+
+```bash
+npm test           # = node --test test/
+```
+
+## Kartendaten
+
+© [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) – die Kacheln werden zur
+Laufzeit direkt vom Browser des Nutzers geladen; bitte die
+[Nutzungsrichtlinien für Kacheln](https://operations.osmfoundation.org/policies/tiles/) beachten
+(interaktive Nutzung wie hier ist vorgesehen).
