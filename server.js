@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 8000);
+const host = process.env.HOST || '127.0.0.1';
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -34,6 +35,6 @@ createServer(async (req, res) => {
     res.writeHead(404);
     res.end('Not found');
   }
-}).listen(port, () => {
-  console.log(`Dodekagon läuft auf http://localhost:${port}`);
+}).listen(port, host, () => {
+  console.log(`Dodekagon läuft auf http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
 });

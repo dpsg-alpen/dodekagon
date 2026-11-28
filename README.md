@@ -6,13 +6,39 @@ komplett clientseitig – ideal fürs Teilen im Stamm oder als GitHub Pages.
 
 ## Starten
 
+Lokal mit Node (npm nicht nötig, es gibt keine Abhängigkeiten):
+
 ```bash
 npm start          # = node server.js
 # dann öffnen: http://localhost:8000
 ```
 
+Der Server hört lokal standardmäßig nur auf `127.0.0.1` (Loopback). Über die Umgebungsvariablen
+`PORT` und `HOST` lässt er sich anpassen, z. B. `PORT=8080 node server.js`.
+
 Jeder andere statische Datei-Server funktioniert ebenfalls (z. B. `python3 -m http.server`),
 weil die App nur aus statischen Dateien besteht. ES-Module erfordern `http(s)`, nicht `file://`.
+
+## Start mit Podman
+
+Es liegt ein `Containerfile` bei (funktioniert ebenso mit Docker):
+
+```bash
+podman build -t dodekagon .
+podman run --rm -p 127.0.0.1:8000:8000 dodekagon
+# dann öffnen: http://localhost:8000
+```
+
+- `-p 127.0.0.1:8000:8000` veröffentlicht den Port **nur lokal** (Loopback) – der Container ist
+  nicht öffentlich erreichbar.
+- Im Hintergrund mit eigenem Namen: `podman run -d --name dodekagon -p 127.0.0.1:8000:8000 dodekagon`,
+  dann `podman stop dodekagon && podman rm dodekagon` zum Beenden.
+- Anderen Port wählen: `podman run --rm -e PORT=8080 -p 127.0.0.1:8080:8080 dodekagon`.
+- Das Image läuft als unprivilegierter Benutzer (`node`), enthält keine Abhängigkeiten
+  (kein `npm install` nötig) und hat einen Healthcheck auf `/`.
+- Die OpenStreetMap-Kacheln lädt der Browser des Nutzers direkt – der Container braucht dafür
+  nur ausgehend Internet im Browser, nicht im Container selbst. Pläne liegen im Browser
+  (localStorage/JSON-Download), daher ist kein Volume nötig.
 
 ## Bedienung
 
