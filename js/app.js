@@ -106,6 +106,15 @@ function toWorld(e) {
   return { x: (e.clientX - r.left - view.tx) / k, y: (e.clientY - r.top - view.ty) / k };
 }
 
+function placeElementAt(type, wpt) {
+  const el = M.addElement(plan, type, wpt);
+  if (el.type === 'jurte') {
+    const js = M.jurteSnap(plan, el, el.x, el.y);
+    if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
+  }
+  selectionId = el.id;
+}
+
 function renderAll() {
   R.renderApp(svg, plan, view);
   drawHandles();
@@ -181,7 +190,7 @@ function buildPalette() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sym' + (placeType === type ? ' active' : '');
-      b.title = sym.label;
+      b.title = type === 'jurte' ? `${sym.label} – rastet an anderen Jurten an Seiten-/Eckstangen ein (Jurtenburg)` : sym.label;
       b.draggable = true;
       b.appendChild(symbolIcon(type, 40, 30));
       const span = document.createElement('span');
@@ -487,10 +496,7 @@ svg.addEventListener('pointerdown', (e) => {
   }
   if (placeType) {
     const wpt = toWorld(e);
-    mutate(() => {
-      const el = M.addElement(plan, placeType, wpt);
-      selectionId = el.id;
-    });
+    mutate(() => placeElementAt(placeType, wpt));
     return;
   }
   drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty };
@@ -516,7 +522,11 @@ svg.addEventListener('pointermove', (e) => {
   if (!el) return;
   const wpt = toWorld(e);
   if (drag.mode === 'move') {
-    M.moveElement(plan, el.id, wpt.x + drag.dx, wpt.y + drag.dy);
+    const rawX = wpt.x + drag.dx;
+    const rawY = wpt.y + drag.dy;
+    const js = el.type === 'jurte' ? M.jurteSnap(plan, el, rawX, rawY) : null;
+    if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
+    else M.moveElement(plan, el.id, rawX, rawY);
   } else if (drag.mode === 'resize') {
     M.resizeElement(plan, el.id, Math.abs(wpt.x - el.x) * 2, Math.abs(wpt.y - el.y) * 2);
   } else if (drag.mode === 'rotate') {
@@ -574,10 +584,7 @@ svg.addEventListener('drop', (e) => {
   const type = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || placeType;
   if (type && SYMBOLS[type]) {
     const wpt = toWorld(e);
-    mutate(() => {
-      const el = M.addElement(plan, type, wpt);
-      selectionId = el.id;
-    });
+    mutate(() => placeElementAt(type, wpt));
     placeType = null;
     syncPlaceCursor();
   }

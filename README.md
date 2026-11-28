@@ -88,6 +88,11 @@ kein Kachelbild, erscheint ein roter Hinweis in der Kartenansicht.
 
 ## Symbol-Palette
 
+**Jurtenburgen:** Jurten rasten beim Platzieren/Verschieben automatisch an den Seiten bzw.
+Eckstangen anderer Jurten ein (Seiten-Snap: Abstand = 2×Apothem mit deckungsgleichen Eckstangen;
+Ecken-Snap: Abstand = 2×Radius; Drehung in 30°-Schritten). Verbundene Jurten werden mit einer
+Verbindungslinie dargestellt (durchgezogen = Seite an Seite, gepunktet = Eckstange an Eckstange).
+
 Zelte & Unterkünfte: Jurte, Zelt (SG30), Kohtenplatz · Lager-Infrastruktur: Bühne, Lagerfeuer,
 Küche/Kochstelle, WC/Sanitär, Saniposten, Strom/Generator, Materiallager, Müllplatz,
 Fahnenmast, Eingang/Tor, Parkplatz · Gelände & Natur: Weg/Pfad, See/Gewässer, Wald/Bäume,

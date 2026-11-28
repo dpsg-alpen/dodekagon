@@ -1,6 +1,7 @@
 import { h } from './spec.js';
 import { SYMBOLS } from './symbols.js';
 import { planMapLayerSpec, tileAttribution } from './map.js';
+import { jurteConnections } from './model.js';
 
 export { h };
 export const SVGNS = 'http://www.w3.org/2000/svg';
@@ -32,6 +33,17 @@ export function renderInto(svg, plan, view, W, H, opts = {}) {
     world.appendChild(hSvg(h('g', { id: 'map-bg', 'clip-path': 'url(#plan-clip)', opacity: 0.9 }, planMapLayerSpec(plan))));
   }
   world.appendChild(renderPlanArea(plan));
+  const conns = jurteConnections(plan);
+  if (conns.length) {
+    world.appendChild(hSvg(h('g', { id: 'connections', 'pointer-events': 'none' }, conns.map((c) => h('line', {
+      x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2,
+      stroke: c.kind === 'edge' ? '#6b4fa0' : '#999',
+      'stroke-width': c.kind === 'edge' ? 0.5 : 0.25,
+      'stroke-dasharray': c.kind === 'corner' ? '1 0.8' : 'none',
+      'stroke-linecap': 'round',
+      'stroke-opacity': 0.8,
+    })))));
+  }
   for (const el of plan.elements) world.appendChild(renderElement(el, k, view));
   svg.appendChild(world);
   svg.appendChild(renderOverlays(plan, W, H, k, view, opts));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createPlan, addElement, getElement, updateElement, removeElement, moveElement,
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
-  deserializePlan, snap, clamp, History, PLAN_VERSION,
+  deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections,
 } from '../js/model.js';
 import { SYMBOLS } from '../js/symbols.js';
 
@@ -128,6 +128,69 @@ test('deserializePlan filtert ungültige Elemente', () => {
   }));
   assert.equal(p.elements.length, 1);
   assert.equal(p.elements[0].type, 'jurte');
+});
+
+test('rotateElement: Jurte rastet in 30°-Schritten, andere in 15°', () => {
+  const p = createPlan();
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const f = addElement(p, 'pfeil', { x: 80, y: 50 });
+  rotateElement(p, j.id, 40);
+  assert.equal(j.rotation, 30);
+  rotateElement(p, f.id, 40);
+  assert.equal(f.rotation, 45);
+});
+
+test('jurteSnap: Seiten-Snap (Eckstangen treffen aufeinander, Abstand = 2*Apothem)', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const a = addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'jurte', { x: 200, y: 200 });
+  const ap = 3 * Math.cos(Math.PI / 12);
+  const ziel = { x: 50 + 2 * ap * Math.cos((15 * Math.PI) / 180), y: 50 + 2 * ap * Math.sin((15 * Math.PI) / 180) };
+  const s = jurteSnap(p, b, ziel.x + 0.4, ziel.y - 0.3);
+  assert.ok(s, 'kein Snap gefunden');
+  assert.equal(s.kind, 'edge');
+  assert.ok(Math.abs(s.x - ziel.x) < 1e-9 && Math.abs(s.y - ziel.y) < 1e-9, `Position ${s.x},${s.y} vs ${ziel.x},${ziel.y}`);
+  assert.equal(s.rotation, a.rotation);
+});
+
+test('jurteSnap: Eckstangen-Snap (Abstand = 2*r, Drehung +30°)', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'jurte', { x: 200, y: 200 });
+  const s = jurteSnap(p, b, 56.2, 49.8);
+  assert.ok(s, 'kein Snap');
+  assert.equal(s.kind, 'corner');
+  assert.ok(Math.abs(s.x - 56) < 1e-9 && Math.abs(s.y - 50) < 1e-9);
+  assert.equal(s.rotation, 30);
+});
+
+test('jurteSnap: keine Snap bei grossem Abstand, nur fuer Jurten', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'jurte', { x: 200, y: 200 });
+  assert.equal(jurteSnap(p, b, 120, 120), null);
+  const z = addElement(p, 'zelt', { x: 60, y: 60 });
+  assert.equal(jurteSnap(p, z, 56, 50), null);
+  const a = getElement(p, b.id);
+  assert.equal(jurteSnap(p, a, 56, 50) !== null, true, 'Jurte snapt, sich selbst ausgenommen');
+});
+
+test('jurteConnections: verbundene Jurten ergeben Kante/Knoten', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const a = addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'jurte', { x: 200, y: 200 });
+  const ap = 3 * Math.cos(Math.PI / 12);
+  updateElement(p, b.id, { x: 50 + 2 * ap * Math.cos((15 * Math.PI) / 180), y: 50 + 2 * ap * Math.sin((15 * Math.PI) / 180), rotation: 0 });
+  let conns = jurteConnections(p);
+  assert.equal(conns.length, 1);
+  assert.equal(conns[0].kind, 'edge');
+  updateElement(p, b.id, { x: 56, y: 50, rotation: 30 });
+  conns = jurteConnections(p);
+  assert.equal(conns.length, 1);
+  assert.equal(conns[0].kind, 'corner');
+  updateElement(p, b.id, { x: 80, y: 80, rotation: 0 });
+  assert.equal(jurteConnections(p).length, 0);
+  assert.ok(a.id);
 });
 
 test('History: undo/redo', () => {

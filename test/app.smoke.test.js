@@ -56,7 +56,7 @@ test('Smoke: App bootet, Palette gefuellt, Kartenmodus rendert Kacheln, Platzier
   assert.ok(bgImgs.length >= 4, `Hintergrundkarte fehlt im Plan (${bgImgs.length} Bilder)`);
   assert.match(bgImgs[0].getAttribute('href'), /^https:\/\/tile\.openstreetmap\.org\//);
 
-  const jurteBtn = [...document.querySelectorAll('.sym')].find((b) => b.title === 'Jurte');
+  const jurteBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Jurte'));
   assert.ok(jurteBtn, 'Jurte-Button fehlt');
   jurteBtn.click();
   const before = svg.querySelectorAll('#world g.element').length;
