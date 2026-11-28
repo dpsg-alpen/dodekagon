@@ -25,6 +25,8 @@ test('createPlan liefert gültige Defaults', () => {
   assert.equal(p.map, null);
   assert.deepEqual(p.elements, []);
   assert.equal(p.overlays.legend, true);
+  assert.equal(p.name, 'Neuer Aufbauplan');
+  assert.equal(p.meta.title, 'Aufbauplan');
 });
 
 test('addElement snappt Position und setzt Defaults', () => {

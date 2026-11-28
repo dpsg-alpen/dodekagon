@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dodekagon – Lagepläne für Pfadfinderveranstaltungen</title>
+<title>Dodekagon – Aufbaupläne für Pfadfinderveranstaltungen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,3 29,27 3,27' fill='%232f5d3a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -28,7 +28,7 @@
   </div>
   <div class="group">
     <span>Karte:</span>
-    <button type="button" id="btn-map" title="OpenStreetMap öffnen, um eine Fläche auszuwählen">🗺 Karte</button>
+    <button type="button" id="btn-map" title="Hintergrundkarte (OpenStreetMap) – Fläche auswählen/orientieren">🗺 Hintergrundkarte</button>
     <button type="button" id="btn-select-area" title="Rechteck auf der Karte aufziehen" hidden>Fläche wählen</button>
     <button type="button" id="btn-apply-area" title="Ausgewählte Fläche als Planfläche übernehmen" hidden>Übernehmen</button>
     <button type="button" id="btn-clear-map" title="Hintergrundkarte entfernen" hidden>Karte entfernen</button>
@@ -76,11 +76,16 @@
         <div class="field"><label for="prop-w">Breite (m)</label><input id="prop-w" type="number" min="1" step="1"></div>
         <div class="field"><label for="prop-h">Höhe (m)</label><input id="prop-h" type="number" min="1" step="1"></div>
         <div class="field"><label for="prop-rot">Drehung (°)</label><input id="prop-rot" type="number" min="0" max="359" step="15"></div>
+        <div class="field" id="prop-jurte-row" hidden><label>Jurte</label><span id="prop-jurte"></span></div>
         <div class="row">
           <button type="button" id="btn-dup">Duplizieren</button>
           <button type="button" id="btn-del">Löschen</button>
         </div>
       </div>
+    </section>
+    <section>
+      <h2>Übersicht</h2>
+      <div id="overview"></div>
     </section>
     <section>
       <h2>Elemente</h2>

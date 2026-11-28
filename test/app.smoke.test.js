@@ -64,6 +64,9 @@ test('Smoke: App bootet, Palette gefuellt, Kartenmodus rendert Kacheln, Platzier
   up(400, 300);
   const after = svg.querySelectorAll('#world g.element').length;
   assert.equal(after, before + 1, 'Platzieren per Klick hat nicht funktioniert');
+  const overview = document.querySelector('#overview').textContent;
+  assert.ok(overview.includes('Jurte (6 m)') && overview.includes('12 Stangen'), `Uebersicht fehlt Jurte: ${overview}`);
+  assert.ok(overview.includes('Element(e)'), 'Uebersicht ohne Gesamtzahl');
 
   const el = svg.querySelector('#world g.element');
   el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300 }));

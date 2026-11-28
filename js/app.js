@@ -1,4 +1,4 @@
-import { SYMBOLS, CATEGORIES, isJurteType } from './symbols.js';
+import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners } from './symbols.js';
 import * as M from './model.js';
 import * as R from './render.js';
 import * as MAP from './map.js';
@@ -119,9 +119,44 @@ function renderAll() {
   R.renderApp(svg, plan, view);
   drawHandles();
   updateProps();
+  renderOverview();
   renderList();
   updateStatus();
   $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
+}
+
+function renderOverview() {
+  const div = $('#overview');
+  div.innerHTML = '';
+  const total = document.createElement('div');
+  total.className = 'overview-total';
+  total.textContent = `${plan.elements.length} Element(e) · Fläche ${plan.width} × ${plan.height} m`;
+  div.appendChild(total);
+  const counts = {};
+  for (const el of plan.elements) {
+    const cat = (SYMBOLS[el.type] && SYMBOLS[el.type].category) || 'sonstiges';
+    counts[cat] = (counts[cat] || 0) + 1;
+  }
+  for (const c of CATEGORIES) {
+    if (!counts[c.id]) continue;
+    const row = document.createElement('div');
+    row.className = 'overview-row';
+    row.textContent = `${counts[c.id]}× ${c.label}`;
+    div.appendChild(row);
+  }
+  const jurtas = plan.elements.filter((e) => isJurteType(e.type));
+  if (jurtas.length) {
+    const sub = document.createElement('div');
+    sub.className = 'overview-sub';
+    sub.textContent = 'Jurten / Belegung:';
+    div.appendChild(sub);
+    for (const j of jurtas) {
+      const row = document.createElement('div');
+      row.className = 'overview-row jurte';
+      row.textContent = `${SYMBOLS[j.type].label} – ${jurteCorners(j.type)} Stangen${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
+      div.appendChild(row);
+    }
+  }
 }
 
 function drawHandles() {
@@ -239,6 +274,9 @@ function updateProps() {
   setIfNotActive('#prop-w', el.w);
   setIfNotActive('#prop-h', el.h);
   setIfNotActive('#prop-rot', el.rotation || 0);
+  const isJ = isJurteType(el.type);
+  $('#prop-jurte-row').hidden = !isJ;
+  if (isJ) $('#prop-jurte').textContent = `${jurteCorners(el.type)} Eckstangen · Ø ${Math.min(el.w, el.h)} m`;
 }
 
 function renderList() {
@@ -660,7 +698,7 @@ window.addEventListener('resize', () => {
 
 function saveJson() {
   const blob = new Blob([M.serializePlan(plan)], { type: 'application/json' });
-  R.downloadBlob(blob, `${plan.name || 'lageplan'}.json`);
+  R.downloadBlob(blob, `${plan.name || 'aufbauplan'}.json`);
   toast('Plan als JSON gespeichert');
 }
 
@@ -726,7 +764,7 @@ function bindToolbar() {
     try {
       const S = M.clamp(3200 / plan.width, 4, 30);
       const ex = R.buildExportSvg(plan, S);
-      await R.exportPng(ex, `${plan.name || 'lageplan'}.png`);
+      await R.exportPng(ex, `${plan.name || 'aufbauplan'}.png`);
       toast(plan.map ? 'PNG exportiert (ohne Hintergrundkarte – beim Drucken/PDF wird sie mit ausgegeben)' : 'PNG exportiert');
     } catch (err) {
       toast(`PNG-Export fehlgeschlagen: ${err.message}`);
@@ -735,7 +773,7 @@ function bindToolbar() {
   $('#btn-svg').addEventListener('click', () => {
     const S = M.clamp(1600 / plan.width, 3, 16);
     const ex = R.buildExportSvg(plan, S);
-    R.downloadBlob(new Blob([R.svgToString(ex)], { type: 'image/svg+xml' }), `${plan.name || 'lageplan'}.svg`);
+    R.downloadBlob(new Blob([R.svgToString(ex)], { type: 'image/svg+xml' }), `${plan.name || 'aufbauplan'}.svg`);
     toast(plan.map ? 'SVG exportiert (ohne Hintergrundkarte)' : 'SVG exportiert');
   });
   $('#btn-print').addEventListener('click', () => window.print());

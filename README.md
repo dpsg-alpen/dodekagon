@@ -1,8 +1,11 @@
 # ⛺ Dodekagon
 
-Webanwendung zum Zeichnen von **Lage- und Aufbauplänen für Pfadfinderveranstaltungen**
-(Zeltlager, Hajk, Diözesanveranstaltungen …). Ohne Installation, ohne Build-Schritt,
-komplett clientseitig – ideal fürs Teilen im Stamm oder als GitHub Pages.
+Webanwendung zum Planen von **Aufbauplänen für Pfadfinderveranstaltungen** – im Mittelpunkt:
+**Belegung von Zelten und Jurten** (Jurte 6 m/12 Stangen, Superjurte 8 m/16, Gigajurte 9 m/18,
+mit Jurtenburg-Snap) und die **Lager-Infrastruktur** (Bühne, Lagerfeuer, Küche, Sanis …).
+Optional mit Lagebezug: Fläche auf OpenStreetMap als Hintergrundkarte.
+Ohne Installation, ohne Build-Schritt, komplett clientseitig – ideal fürs Teilen im Stamm oder
+als GitHub Pages.
 
 ## Starten
 
@@ -44,11 +47,15 @@ podman run --rm -p 127.0.0.1:8000:8000 dodekagon
 
 - **Symbol platzieren:** Links in der Palette auf ein Symbol klicken (oder es per Drag & Drop
   auf die Fläche ziehen), dann auf die Fläche klicken. Esc oder Rechtsklick beendet den Modus.
+- **Übersicht:** Rechts siehst du live, wie viele Elemente welcher Kategorie auf dem Plan sind,
+  plus eine Jurten-Liste mit Stangenanzahl – zum Belegen mit Gruppen/Stämmen (Beschriftung
+  bearbeiten, z. B. „Jurte (6 m) – Gruppe XY“).
 - **Verschieben:** Element anklicken und ziehen. Pfeiltasten verschieben die Auswahl
   (Rasterweite, mit Shift 1 m).
 - **Größe/Drehung:** Blaue Griffe an der Auswahl (unten rechts = Größe, oben = Drehung in 15°-Schritten).
-- **Eigenschaften:** Beschriftung, Farbe, Breite/Höhe, Drehung rechts im Panel; Doppelklick auf
-  ein Element springt direkt ins Beschriftungsfeld.
+- **Eigenschaften:** Beschriftung (z. B. belegte Gruppe), Farbe, Breite/Höhe, Drehung rechts im
+  Panel; bei Jurten zusätzlich Eckstangen-Anzahl und Durchmesser; Doppelklick auf ein Element
+  springt direkt ins Beschriftungsfeld.
 - **Raster:** einstellbar in Metern (Standard 5 m). Plan-Größe ebenfalls in Metern änderbar.
 - **Ansichten:** Raster, Legende, Nordpfeil, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar.
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y (auch für alle anderen Aktionen).
@@ -57,9 +64,9 @@ podman run --rm -p 127.0.0.1:8000:8000 dodekagon
 - **Export:** PNG und SVG (Vektor, ohne Hintergrundkarte) sowie Drucken → PDF (dabei wird die
   Hintergrundkarte mit ausgegeben).
 
-### Fläche auf einer Karte auswählen (OpenStreetMap)
+### Optionaler Lagebezug: Hintergrundkarte (OpenStreetMap)
 
-Über **🗺 Karte** öffnet sich eine Kartenansicht mit Kacheln von OpenStreetMap
+Über **🗺 Hintergrundkarte** öffnet sich eine Kartenansicht mit Kacheln von OpenStreetMap
 (`tile.openstreetmap.org`, Web-Mercator). Dort kann man:
 
 1. die Karte verschieben (Ziehen) und zoomen (Mausrad oder +/−),

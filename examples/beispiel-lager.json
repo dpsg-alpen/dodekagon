@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "name": "Beispiel-Zeltlager",
+  "name": "Beispiel-Aufbauplan",
   "width": 160,
   "height": 110,
   "gridSize": 5,
   "showGrid": true,
   "meta": {
-    "title": "Lageplan Zeltlager",
+    "title": "Aufbauplan Zeltlager",
     "event": "Beispiel-Zeltlager",
     "date": "Sommer 2026",
     "author": "Stamm Alpen"

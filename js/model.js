@@ -36,12 +36,12 @@ function validMap(m) {
 export function createPlan(overrides = {}) {
   const base = {
     version: PLAN_VERSION,
-    name: 'Neuer Lageplan',
+    name: 'Neuer Aufbauplan',
     width: 200,
     height: 140,
     gridSize: 5,
     showGrid: true,
-    meta: { title: 'Lageplan', event: '', date: '', author: '' },
+    meta: { title: 'Aufbauplan', event: '', date: '', author: '' },
     overlays: { legend: true, compass: true, scaleBar: true, title: true },
     map: null,
     elements: [],

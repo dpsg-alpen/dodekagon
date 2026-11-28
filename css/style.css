@@ -209,6 +209,12 @@ body.map-mode #canvas-wrap { height: 100%; }
 }
 .row button:hover { background: #eef; }
 
+#overview { font-size: 13px; }
+.overview-total { font-weight: 600; margin-bottom: 4px; }
+.overview-sub { font-weight: 600; color: #555; margin: 6px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.overview-row { padding: 1px 0; color: #333; }
+.overview-row.jurte { padding-left: 10px; color: #6b4fa0; }
+
 #element-list { list-style: none; margin: 0; padding: 0; }
 #element-list li { margin-bottom: 3px; }
 

@@ -1,7 +1,7 @@
 import { h } from './spec.js';
 
 export const CATEGORIES = [
-  { id: 'unterkunft', label: 'Zelte & Unterkünfte' },
+  { id: 'unterkunft', label: 'Zelte, Jurten & Unterkünfte' },
   { id: 'infrastruktur', label: 'Lager-Infrastruktur' },
   { id: 'gelaende', label: 'Gelände & Natur' },
   { id: 'markierung', label: 'Markierungen & Text' },
@@ -23,6 +23,7 @@ function jurteSymbol(label, corners, sizeM, color) {
     label,
     category: 'unterkunft',
     defaultSize: { w: sizeM, h: sizeM },
+    defaultLabel: label,
     color,
     jurteCorners: corners,
     draw(h, el) {
