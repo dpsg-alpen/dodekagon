@@ -106,8 +106,13 @@ Wiese/Spielfeld · Markierungen: Absperrung, Rechteck, Kreis, Pfeil, Text.
 ## Tests
 
 ```bash
-npm test           # = node --test test/
+npm install        # einmalig: installiert nur die Dev-Dependency jsdom (die App selbst hat keine Abhängigkeiten)
+npm test           # = node --test
 ```
+
+Neben Unit-Tests für Modell/Symbole/Karten-Mathematik bootet `test/app.smoke.test.js` die gesamte
+App in jsdom und klickt den kompletten Flow durch (Palette, Kartenmodus inkl. Kacheln, Fläche
+übernehmen, Element platzieren, Undo).
 
 ## Kartendaten
 
