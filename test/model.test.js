@@ -103,13 +103,14 @@ test('usedTypes listet eindeutige Typen', () => {
 test('serialize/deserialize Roundtrip bleibt gleich', () => {
   const p = createPlan({ name: 'Test', width: 120, height: 90, gridSize: 2 });
   p.meta.event = 'Zeltlager';
-  p.map = { lat: 47.5, lon: 10.5, z: 14, nLat: 47.6, sLat: 47.4, wLon: 10.4, eLon: 10.6 };
+  p.map = { lat: 47.5, lon: 10.5, z: 14, nLat: 47.6, sLat: 47.4, wLon: 10.4, eLon: 10.6, server: 'osm' };
   addElement(p, 'jurte', { x: 12, y: 22 });
   addElement(p, 'lagerfeuer', { x: 40, y: 40 });
   const json = serializePlan(p);
   const back = deserializePlan(json);
   assert.deepEqual(back, p);
   assert.equal(back.map.z, 14);
+  assert.equal(back.map.server, 'osm');
 });
 
 test('deserializePlan lehnt falsche Version ab', () => {

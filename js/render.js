@@ -1,13 +1,17 @@
 import { h } from './spec.js';
 import { SYMBOLS } from './symbols.js';
-import { ATTRIBUTION, planMapLayerSpec } from './map.js';
+import { planMapLayerSpec, tileAttribution } from './map.js';
 
 export { h };
 export const SVGNS = 'http://www.w3.org/2000/svg';
+const XLINKNS = 'http://www.w3.org/1999/xlink';
 
 export function hSvg(node) {
   const el = document.createElementNS(SVGNS, node.tag);
-  for (const [k, v] of Object.entries(node.attrs || {})) el.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries(node.attrs || {})) {
+    if (k === 'xlink:href') el.setAttributeNS(XLINKNS, 'xlink:href', String(v));
+    else el.setAttribute(k, String(v));
+  }
   for (const c of node.children || []) {
     el.appendChild(typeof c === 'string' ? document.createTextNode(c) : hSvg(c));
   }
@@ -163,7 +167,7 @@ function renderOverlays(plan, W, H, k, view, opts = {}) {
     kids.push(h('text', {
       x: W / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 10, 'font-family': 'sans-serif', fill: '#444',
       'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3,
-    }, [ATTRIBUTION]));
+    }, [tileAttribution(plan.map.server)]));
   }
   return hSvg(h('g', { id: 'overlay', 'pointer-events': 'none' }, kids));
 }

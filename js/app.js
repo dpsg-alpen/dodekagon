@@ -24,6 +24,23 @@ let selectArmed = false;
 let selDrag = null;
 let mapDrag = null;
 
+const TILESERVER_KEY = 'dodekagon:tileserver';
+let tileServer = MAP.DEFAULT_TILE_SERVER;
+let tileProbeFailed = false;
+
+function probeTiles() {
+  tileProbeFailed = false;
+  const z = mapState.z;
+  const gx = Math.floor(MAP.lonToX(mapState.lon, z) / MAP.TILE_SIZE);
+  const gy = Math.floor(MAP.latToY(mapState.lat, z) / MAP.TILE_SIZE);
+  const img = new Image();
+  img.onerror = () => {
+    tileProbeFailed = true;
+    if (mapMode) renderMapMode(); else renderAll();
+  };
+  img.src = MAP.tileUrl(tileServer, z, gx, gy);
+}
+
 function toast(msg) {
   const t = $('#toast');
   t.textContent = msg;
@@ -296,9 +313,15 @@ function setMapMode(on) {
       mapState.lon = plan.map.lon;
       mapState.z = plan.map.z;
       mapSel = { nLat: plan.map.nLat, sLat: plan.map.sLat, wLon: plan.map.wLon, eLon: plan.map.eLon };
+      if (plan.map.server) {
+        tileServer = plan.map.server;
+        const sel = $('#tile-server');
+        if (sel) sel.value = tileServer;
+      }
     }
     selectArmed = false;
     selDrag = null;
+    probeTiles();
     renderMapMode();
   } else {
     selectArmed = false;
@@ -312,7 +335,7 @@ function renderMapMode() {
   const H = svg.clientHeight || 600;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
-  svg.appendChild(R.hSvg(R.h('g', { id: 'map-layer' }, MAP.mapTilesSpec(mapState, W, H))));
+  svg.appendChild(R.hSvg(R.h('g', { id: 'map-layer' }, MAP.mapTilesSpec(mapState, W, H, tileServer))));
   const ov = [];
   if (mapSel) ov.push(...MAP.mapSelectionSpec(mapState, mapSel, W, H));
   if (selDrag) {
@@ -331,7 +354,13 @@ function renderMapMode() {
       'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4,
     }, ['Fläche auf der Karte aufziehen… (Ziehen mit der Maus, Zoomen mit dem Mausrad)']));
   }
-  ov.push(MAP.mapAttributionSpec(W, H));
+  if (tileProbeFailed) {
+    ov.push(R.h('text', {
+      x: W / 2, y: selectArmed ? 48 : 28, 'text-anchor': 'middle', 'font-size': 13, 'font-family': 'sans-serif', fill: '#b91c1c',
+      'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4,
+    }, ['⚠ Kacheln konnten nicht geladen werden – Internetverbindung/Adblocker prüfen oder anderen Kachelserver oben wählen']));
+  }
+  ov.push(MAP.mapAttributionSpec(W, H, MAP.tileAttribution(tileServer)));
   svg.appendChild(R.hSvg(R.h('g', { id: 'map-overlay', 'pointer-events': 'none' }, ov)));
   $('#btn-apply-area').disabled = !mapSel;
   updateStatus();
@@ -698,7 +727,7 @@ function bindToolbar() {
   });
   $('#btn-apply-area').addEventListener('click', () => {
     if (!mapSel) return;
-    const rect = MAP.selectionToPlanRect(mapSel, mapState.z, plan.gridSize);
+    const rect = MAP.selectionToPlanRect(mapSel, mapState.z, plan.gridSize, tileServer);
     mutate(() => {
       plan.width = rect.width;
       plan.height = rect.height;
@@ -707,6 +736,24 @@ function bindToolbar() {
     setMapMode(false);
     fitView();
     toast(`Fläche übernommen: ${rect.width} m × ${rect.height} m – Karte liegt jetzt unter dem Plan`);
+  });
+  const serverSel = $('#tile-server');
+  for (const [key, s] of Object.entries(MAP.TILE_SERVERS)) {
+    const o = document.createElement('option');
+    o.value = key;
+    o.textContent = s.label;
+    serverSel.appendChild(o);
+  }
+  try {
+    const stored = localStorage.getItem(TILESERVER_KEY);
+    if (stored && MAP.TILE_SERVERS[stored]) tileServer = stored;
+  } catch { /* ignorieren */ }
+  serverSel.value = tileServer;
+  serverSel.addEventListener('change', () => {
+    tileServer = serverSel.value;
+    try { localStorage.setItem(TILESERVER_KEY, tileServer); } catch { /* ignorieren */ }
+    probeTiles();
+    if (mapMode) renderMapMode(); else renderAll();
   });
   $('#btn-clear-map').addEventListener('click', () => {
     mutate(() => { plan.map = null; });

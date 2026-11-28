@@ -21,7 +21,16 @@ function validMap(m) {
   if (!m || typeof m !== 'object') return null;
   const keys = ['lat', 'lon', 'z', 'nLat', 'sLat', 'wLon', 'eLon'];
   if (!keys.every((k) => Number.isFinite(m[k]))) return null;
-  return { lat: m.lat, lon: m.lon, z: Math.round(m.z), nLat: m.nLat, sLat: m.sLat, wLon: m.wLon, eLon: m.eLon };
+  return {
+    lat: m.lat,
+    lon: m.lon,
+    z: Math.round(m.z),
+    nLat: m.nLat,
+    sLat: m.sLat,
+    wLon: m.wLon,
+    eLon: m.eLon,
+    server: typeof m.server === 'string' && m.server ? m.server : 'osm',
+  };
 }
 
 export function createPlan(overrides = {}) {

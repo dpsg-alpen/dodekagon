@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   lonToX, latToY, xToLon, yToLat, lonLatToTile, tileToLonLat,
-  metersPerPixel, selectionToPlanRect, planMapLayerSpec, mapTilesSpec, TILE_URL,
+  metersPerPixel, selectionToPlanRect, planMapLayerSpec, mapTilesSpec,
+  tileUrl, tileAttribution, TILE_SERVERS, DEFAULT_TILE_SERVER,
 } from '../js/map.js';
 import { createPlan } from '../js/model.js';
 
@@ -29,8 +30,22 @@ test('metersPerPixel: Äquator Zoom 0 = ca. 156543 m/px', () => {
   assert.ok(Math.abs(metersPerPixel(0, 1) - 156543.03392 / 2) < 1e-6);
 });
 
-test('TILE_URL baut OSM-Kachel-URL', () => {
-  assert.equal(TILE_URL(13, 1234, 5678), 'https://tile.openstreetmap.org/13/1234/5678.png');
+test('tileUrl baut Kachel-URLs je Server', () => {
+  assert.equal(tileUrl('osm', 13, 1234, 5678), 'https://tile.openstreetmap.org/13/1234/5678.png');
+  assert.match(tileUrl('carto', 5, 3, 7), /^https:\/\/[a-d]\.basemaps\.cartocdn\.com\/rastertiles\/voyager\/5\/3\/7\.png$/);
+  assert.match(tileUrl('opentopomap', 5, 3, 7), /^https:\/\/[a-c]\.tile\.opentopomap\.org\/5\/3\/7\.png$/);
+  assert.equal(tileUrl('unbekannt', 1, 2, 3), tileUrl(DEFAULT_TILE_SERVER, 1, 2, 3));
+});
+
+test('jeder Kachelserver hat Label, URL-Funktion und Attribution', () => {
+  for (const [key, s] of Object.entries(TILE_SERVERS)) {
+    assert.ok(s.label, `${key}: label fehlt`);
+    assert.ok(s.attribution.includes('OpenStreetMap'), `${key}: OSM-Attribution fehlt`);
+    const u = s.url(12, 2000, 1300);
+    assert.match(u, /^https:\/\//, `${key}: URL nicht https`);
+    assert.ok(u.includes('/12/2000/1300'), `${key}: URL muss z/x/y enthalten`);
+  }
+  assert.equal(tileAttribution('osm'), 'Karte © OpenStreetMap-Mitwirkende');
 });
 
 test('selectionToPlanRect rechnet Fläche in Meter um und snappt', () => {
@@ -40,12 +55,13 @@ test('selectionToPlanRect rechnet Fläche in Meter um und snappt', () => {
   const c0 = tileToLonLat(cx - 128, cy - 128, z);
   const c1 = tileToLonLat(cx + 128, cy + 128, z);
   const sel = { nLat: c0.lat, sLat: c1.lat, wLon: c0.lon, eLon: c1.lon };
-  const rect = selectionToPlanRect(sel, z, 5);
+  const rect = selectionToPlanRect(sel, z, 5, 'carto');
   const erwartet = Math.round((256 * metersPerPixel(0, z)) / 5) * 5;
   assert.ok(Math.abs(erwartet - 610) < 20, `Plausibilität: ${erwartet} m`);
   assert.equal(rect.width, erwartet);
   assert.equal(rect.height, erwartet);
   assert.equal(rect.map.z, z);
+  assert.equal(rect.map.server, 'carto');
   assert.ok(Math.abs(rect.map.lat) < 1e-6);
   assert.ok(Math.abs(rect.map.lon) < 1e-6);
 });
@@ -65,6 +81,7 @@ test('planMapLayerSpec erzeugt ein Bild pro betroffener Kachel', () => {
   for (const n of nodes) {
     assert.equal(n.tag, 'image');
     assert.match(n.attrs.href, new RegExp(`^https://tile\\.openstreetmap\\.org/${z}/\\d+/\\d+\\.png$`));
+    assert.equal(n.attrs['xlink:href'], n.attrs.href);
     assert.ok(n.attrs.width > 0 && n.attrs.height > 0);
   }
 });
@@ -78,4 +95,6 @@ test('mapTilesSpec liefert Kacheln für den sichtbaren Bereich', () => {
   assert.ok(nodes.length >= 9);
   assert.ok(nodes.length <= 64);
   for (const n of nodes) assert.equal(n.tag, 'image');
+  const carto = mapTilesSpec({ lat: 47.55, lon: 10.5, z: 13 }, 800, 600, 'carto');
+  assert.match(carto[0].attrs.href, /basemaps\.cartocdn\.com/);
 });

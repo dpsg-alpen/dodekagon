@@ -72,6 +72,20 @@ podman run --rm -p 127.0.0.1:8000:8000 dodekagon
 lizenz-/technikbedingten Gründen (CORS der Kacheln) nicht eingebettet; über **Drucken → PDF**
 wird sie mit ausgegeben.
 
+**Kachelserver:** Oben in der Werkzeugleiste neben „Karte“ lässt sich der Kachelserver umschalten
+(OpenStreetMap Standard, CARTO Voyager, OpenTopoMap – jeweils mit passender Attribution). Lädt
+kein Kachelbild, erscheint ein roter Hinweis in der Kartenansicht.
+
+**Troubleshooting „Karte lädt nicht“:**
+- Internetverbindung prüfen; in der Browser-Konsole (F12) nach `ERR_BLOCKED_BY_CLIENT` /
+  `ERR_NAME_NOT_RESOLVED` für `tile.openstreetmap.org` suchen
+- Adblocker/Privacy-Erweiterungen (uBlock, Privacy Badger, Brave Shields) blockieren OSM-Kacheln
+  häufig – für die Seite erlauben oder einen anderen Kachelserver wählen
+- Firmen-/Schulnetzwerke blockieren manchmal externe Kacheldienste – dann CARTO oder
+  OpenTopoMap testen
+- Die Kacheln lädt immer der Browser des Nutzers direkt vom jeweiligen Anbieter; der Server
+  bzw. das Podman-Image braucht dafür keinen Internetzugang
+
 ## Symbol-Palette
 
 Zelte & Unterkünfte: Jurte, Zelt (SG30), Kohtenplatz · Lager-Infrastruktur: Bühne, Lagerfeuer,
