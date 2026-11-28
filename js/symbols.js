@@ -23,13 +23,24 @@ export const SYMBOLS = {
     label: 'Jurte', category: 'unterkunft', defaultSize: { w: 6, h: 6 }, color: '#c07f2e',
     draw(h, el) {
       const r = Math.min(el.w, el.h) / 2;
-      return [
-        h('circle', { cx: 0, cy: 0, r, ...shape(el) }),
-        h('circle', { cx: 0, cy: 0, r: r * 0.62, fill: 'none', stroke: el.color, 'stroke-width': 0.25 }),
-        h('line', { x1: 0, y1: r * 0.62, x2: 0, y2: r, stroke: el.color, 'stroke-width': 0.25 }),
-        h('line', { x1: -r * 0.62, y1: 0, x2: -r, y2: 0, stroke: el.color, 'stroke-width': 0.25 }),
-        h('line', { x1: r * 0.62, y1: 0, x2: r, y2: 0, stroke: el.color, 'stroke-width': 0.25 }),
+      const rc = r * 0.2;
+      const kids = [
+        h('circle', { cx: 0, cy: 0, r, ...shape(el, { 'fill-opacity': 0.22, 'stroke-width': 0.45 }) }),
+        h('circle', { cx: 0, cy: 0, r: r * 0.62, fill: 'none', stroke: el.color, 'stroke-width': 0.12, 'stroke-opacity': 0.5 }),
+        h('circle', { cx: 0, cy: 0, r: rc, fill: '#fff', stroke: el.color, 'stroke-width': 0.25 }),
       ];
+      const n = 12;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        if (Math.abs(a - Math.PI / 2) < Math.PI / n) continue;
+        kids.push(h('line', {
+          x1: Math.cos(a) * rc, y1: Math.sin(a) * rc,
+          x2: Math.cos(a) * r, y2: Math.sin(a) * r,
+          stroke: el.color, 'stroke-width': 0.18,
+        }));
+      }
+      kids.push(h('path', { d: `M ${-1} ${r} L 0 ${r * 0.72} L 1 ${r}`, fill: 'none', stroke: el.color, 'stroke-width': 0.32 }));
+      return kids;
     },
   },
   zelt: {
