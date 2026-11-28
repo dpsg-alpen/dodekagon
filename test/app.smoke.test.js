@@ -73,6 +73,17 @@ test('Smoke: App bootet, Palette gefuellt, Kartenmodus rendert Kacheln, Platzier
   svg.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 400, clientY: 300 }));
   assert.ok(!document.querySelector('#props-body').hidden, 'Eigenschaften-Panel oeffnet sich nicht bei Auswahl');
 
+  window.dispatchEvent(new window.Event('beforeprint'));
+  const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+  assert.ok((vb[2] === 1123 && vb[3] === 794) || (vb[2] === 794 && vb[3] === 1123), `Druck-Ansicht soll A4 sein, ist ${vb}`);
+  const legendRect = svg.querySelector('.legend rect');
+  assert.ok(legendRect, 'Legende fehlt im Druck-Render');
+  assert.ok(Number(legendRect.getAttribute('x')) > vb[2] * 0.5, 'Legende muss rechts am Rand kleben, nicht mittig');
+  const compass = svg.querySelector('.compass circle');
+  assert.ok(compass && Number(compass.getAttribute('cx')) < 100, 'Nordpfeil muss links oben kleben');
+  window.dispatchEvent(new window.Event('afterprint'));
+  assert.ok(svg.querySelector('#world'), 'nach afterprint fehlt die Plan-Ansicht');
+
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
   assert.equal(svg.querySelectorAll('#world g.element').length, before, 'Undo stellt Element nicht wieder her');
 });

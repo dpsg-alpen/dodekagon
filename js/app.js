@@ -696,6 +696,19 @@ window.addEventListener('resize', () => {
   if (mapMode) renderMapMode(); else renderAll();
 });
 
+function renderPrint() {
+  const { W, H, view: pv } = R.printView(plan, view.scale);
+  R.renderInto(svg, plan, pv, W, H, { includeMap: true });
+}
+
+window.addEventListener('beforeprint', () => {
+  if (!mapMode) renderPrint();
+});
+
+window.addEventListener('afterprint', () => {
+  if (mapMode) renderMapMode(); else renderAll();
+});
+
 function saveJson() {
   const blob = new Blob([M.serializePlan(plan)], { type: 'application/json' });
   R.downloadBlob(blob, `${plan.name || 'aufbauplan'}.json`);

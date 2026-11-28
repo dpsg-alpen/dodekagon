@@ -184,6 +184,27 @@ function renderOverlays(plan, W, H, k, view, opts = {}) {
   return hSvg(h('g', { id: 'overlay', 'pointer-events': 'none' }, kids));
 }
 
+export function printView(plan, baseScale = 14) {
+  const landscape = plan.width / plan.height > 1.35;
+  const W = landscape ? 1123 : 794;
+  const H = landscape ? 794 : 1123;
+  const m = 30;
+  const z = Math.min((W - 2 * m) / (plan.width * baseScale), (H - 2 * m) / (plan.height * baseScale));
+  const zoom = Math.min(Math.max(z, 0.05), 20);
+  return {
+    W,
+    H,
+    landscape,
+    view: {
+      scale: baseScale,
+      zoom,
+      tx: (W - plan.width * baseScale * zoom) / 2,
+      ty: (H - plan.height * baseScale * zoom) / 2,
+      textPx: 13,
+    },
+  };
+}
+
 export function buildExportSvg(plan, pxPerM = 12) {
   const margin = Math.max(30, pxPerM * 3);
   const W = Math.round(plan.width * pxPerM + margin * 2);
