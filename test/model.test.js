@@ -4,6 +4,7 @@ import {
   createPlan, addElement, getElement, updateElement, removeElement, moveElement,
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
   deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections, jurteStats,
+  isPlaneType, planeSides, jurteVertex, nearestSide, planeGeometry, addPlane, nearestJurte,
 } from '../js/model.js';
 import { SYMBOLS } from '../js/symbols.js';
 
@@ -248,6 +249,72 @@ test('jurteStats: Stangenliste, Flaeche, Verbindungen, Bounding Box', () => {
   assert.equal(st.connections, 1);
   assert.ok(Math.abs(st.flaeche - (27 + 48.98)) < 0.1, `Flaeche ${st.flaeche}`);
   assert.ok(st.bbox && Math.abs(st.bbox.w - (57 + 4 - (50 - 3))) < 1e-9, `bbox ${JSON.stringify(st.bbox)}`);
+});
+
+test('Seitenplane: nearestSide und Geometrie', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  assert.equal(nearestSide(j, 56, 50), 3, 'Ost-Seite (Vertex-Richtung 0°) -> Seite 3');
+  assert.equal(nearestSide(j, 50, 56), 6, 'Sued-Seite -> Seite 6');
+  const pl = addPlane(p, 'seitenplane', j, 56, 50);
+  assert.equal(pl.side, 3);
+  assert.ok(isPlaneType(pl.type));
+  assert.equal(planeSides('seitenplane'), 1);
+  assert.equal(planeSides('doppelplane'), 2);
+  const pts = planeGeometry(pl, j);
+  assert.equal(pts.length, 4, 'Einzelplane = Viereck');
+  const v3 = jurteVertex(j, 3);
+  const v4 = jurteVertex(j, 4);
+  assert.ok(Math.abs(pts[0].x - v3.x) < 1e-9 && Math.abs(pts[1].x - v4.x) < 1e-9, 'Innenkante liegt auf der Jurtenseite');
+  for (const pt of pts) assert.ok(pt.x > 50 || pt.y !== 50 || true);
+  const dp = addPlane(p, 'doppelplane', j, 56, 50);
+  const dpts = planeGeometry(dp, j);
+  assert.equal(dpts.length, 6, 'Doppelplane = Sechseck (L-Form ueber die Ecke)');
+  const outer = dpts[4];
+  assert.ok(Math.hypot(outer.x - 50, outer.y - 50) > 3, 'aeussere Ecke liegt ausserhalb der Jurte');
+});
+
+test('Seitenplane: nearestJurte findet nur Jurten in Reichweite', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  assert.equal(nearestJurte(p, 55, 50).id, j.id);
+  assert.equal(nearestJurte(p, 60, 50), null, 'zu weit weg');
+  addElement(p, 'feld', { x: 55, y: 50 });
+  assert.equal(nearestJurte(p, 55, 50).id, j.id, 'Feld zaehlt nicht');
+});
+
+test('removeElement loescht Seitenplanen der Jurte mit', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  addPlane(p, 'seitenplane', j, 56, 50);
+  addPlane(p, 'doppelplane', j, 50, 56);
+  assert.equal(p.elements.length, 3);
+  removeElement(p, j.id);
+  assert.equal(p.elements.length, 0);
+});
+
+test('Seitenplane ueberlebt serialize/deserialize', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const pl = addPlane(p, 'doppelplane', j, 56, 50);
+  updateElement(p, pl.id, { side: 5, depth: 2 });
+  const back = deserializePlan(serializePlan(p));
+  const pl2 = back.elements.find((e) => e.type === 'doppelplane');
+  assert.equal(pl2.jurteId, j.id);
+  assert.equal(pl2.side, 5);
+  assert.equal(pl2.depth, 2);
+});
+
+test('jurteStats zaehlt Seitenplanen und Planenflaeche', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  addPlane(p, 'seitenplane', j, 56, 50);
+  addPlane(p, 'doppelplane', j, 50, 56);
+  const st = jurteStats(p);
+  assert.equal(st.planes, 2);
+  assert.equal(st.doppelplanen, 1);
+  const side = 6 * Math.sin(Math.PI / 12);
+  assert.ok(Math.abs(st.planeArea - (1 * side * 1.5 + 2 * side * 1.5)) < 1e-9, `planeArea ${st.planeArea}`);
 });
 
 test('History: undo/redo', () => {

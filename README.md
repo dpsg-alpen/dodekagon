@@ -30,6 +30,15 @@ Jurten ein:
 Im Plan werden verbundene Jurten mit einer **Verbindungslinie** zwischen den Mittelpunkten
 gezeichnet: durchgezogen = Seite an Seite, gepunktet = Eckstange an Eckstange.
 
+## Seitenplanen
+
+Jurten haben Seitenplanen – als **Einzelplane (eine Seite)** oder **Doppelplane (zwei Seiten über
+eine Eckstange)**. In der Palette „Seitenplanen“ einen Typ wählen und auf eine Jurte klicken: Die
+Plane dockt an der nächstgelegenen Seite an (Seite und Tiefe lassen sich afterwards in den
+Eigenschaften ändern). Planen bewegen sich automatisch mit ihrer Jurte mit (auch beim Snap und
+Drehen) und werden beim Löschen der Jurte mit entfernt. In der Stangenliste erscheinen sie mit
+Anzahl und Planenfläche (Seiten × Seitenlänge × Tiefe).
+
 ## Stangenliste & Übersicht
 
 Die Sidebar zeigt live die **Konstruktions-Stangenliste**: Summe der Eck-, Mittel- und

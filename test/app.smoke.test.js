@@ -58,6 +58,17 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   assert.ok(overview.includes('24 Eck'), `Stangenliste fehlt in Uebersicht: ${overview}`);
   assert.ok(overview.includes('2 Jurte'), 'Jurtenanzahl fehlt');
 
+  const planeBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Seitenplane'));
+  assert.ok(planeBtn, 'Seitenplane-Button fehlt');
+  planeBtn.click();
+  down(400, 300);
+  up(400, 300);
+  assert.equal(svg.querySelectorAll('#world g.element').length, 3, 'Seitenplane wurde nicht an die Jurte angedockt');
+  const planePoly = svg.querySelector('#world g.element polygon');
+  assert.ok(planePoly, 'Seitenplane wird nicht als Polygon gerendert');
+  assert.ok(document.querySelector('#overview').textContent.includes('Seitenplanen: 1'), 'Plane fehlt in der Stangenliste');
+  assert.ok(!document.querySelector('#prop-plane-row').hidden, 'Plane-Props werden nicht angezeigt');
+
   const el = svg.querySelector('#world g.element');
   el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300 }));
   up(400, 300);
@@ -72,6 +83,8 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   window.dispatchEvent(new window.Event('afterprint'));
   assert.ok(svg.querySelector('#world'), 'nach afterprint fehlt die Plan-Ansicht');
 
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+  assert.equal(svg.querySelectorAll('#world g.element').length, 2, 'Undo entfernt die Seitenplane nicht');
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
   assert.equal(svg.querySelectorAll('#world g.element').length, 1, 'Undo entfernt die zweite Jurte nicht');
 });

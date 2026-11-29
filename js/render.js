@@ -1,6 +1,6 @@
 import { h } from './spec.js';
-import { SYMBOLS } from './symbols.js';
-import { jurteConnections } from './model.js';
+import { SYMBOLS, isJurteType } from './symbols.js';
+import { jurteConnections, isPlaneType, planeGeometry } from './model.js';
 
 export { h };
 export const SVGNS = 'http://www.w3.org/2000/svg';
@@ -35,7 +35,9 @@ export function renderInto(svg, plan, view, W, H) {
       'stroke-opacity': 0.8,
     })))));
   }
-  for (const el of plan.elements) world.appendChild(renderElement(el, k, view));
+  const planes = plan.elements.filter((e) => isPlaneType(e.type));
+  const others = plan.elements.filter((e) => !isPlaneType(e.type));
+  for (const el of [...planes, ...others]) world.appendChild(renderElement(el, plan, k, view));
   svg.appendChild(world);
   svg.appendChild(renderOverlays(plan, W, H, k, view));
 }
@@ -63,7 +65,29 @@ function renderPlanArea(plan) {
   return hSvg(h('g', { id: 'plan-area' }, kids));
 }
 
-function renderElement(el, k, view) {
+function renderElement(el, plan, k, view) {
+  if (isPlaneType(el.type)) {
+    const parent = el.jurteId ? plan.elements.find((j) => j.id === el.jurteId && isJurteType(j.type)) : null;
+    if (!parent) return hSvg(h('g', { class: 'element plane-orphan', 'data-el-id': el.id }));
+    const pts = planeGeometry(el, parent);
+    const g = h('g', { class: 'element', 'data-el-id': el.id });
+    g.children.push(h('polygon', {
+      points: pts.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' '),
+      fill: el.color, 'fill-opacity': 0.4, stroke: el.color, 'stroke-width': 0.25,
+    }));
+    if (el.label) {
+      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const tp = view.textPx || 14;
+      g.children.push(h('text', {
+        class: 'el-label', 'pointer-events': 'none',
+        transform: `translate(${cx} ${cy}) scale(${1 / k})`,
+        'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-size': tp * 0.9, 'font-family': 'sans-serif', fill: '#3a3128',
+      }, [el.label]));
+    }
+    return hSvg(g);
+  }
   const sym = SYMBOLS[el.type];
   const outer = h('g', { class: 'element', 'data-el-id': el.id, transform: `translate(${el.x} ${el.y})` });
   if (sym) {

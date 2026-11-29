@@ -1,4 +1,5 @@
 import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
+import { isPlaneType } from './model.js';
 import * as M from './model.js';
 import * as R from './render.js';
 
@@ -76,6 +77,16 @@ function toWorld(e) {
 }
 
 function placeElementAt(type, wpt) {
+  if (isPlaneType(type)) {
+    const jurte = M.nearestJurte(plan, wpt.x, wpt.y);
+    if (!jurte) {
+      toast('Seitenplane: bitte auf eine vorhandene Jurte klicken');
+      return;
+    }
+    const el = M.addPlane(plan, type, jurte, wpt.x, wpt.y);
+    selectionId = el.id;
+    return;
+  }
   const el = M.addElement(plan, type, wpt);
   if (isJurteType(el.type)) {
     const js = M.jurteSnap(plan, el, el.x, el.y);
@@ -111,6 +122,12 @@ function renderOverview() {
     row2.className = 'overview-row';
     row2.textContent = `Grundfläche: ${stats.flaeche.toFixed(1)} m² · ${stats.connections} Verbindung(en)`;
     div.appendChild(row2);
+    if (stats.planes) {
+      const rowP = document.createElement('div');
+      rowP.className = 'overview-row jurte';
+      rowP.textContent = `Seitenplanen: ${stats.planes} (davon ${stats.doppelplanen} Doppel) · ${stats.planeArea.toFixed(1)} m² Plane`;
+      div.appendChild(rowP);
+    }
     if (stats.bbox) {
       const row3 = document.createElement('div');
       row3.className = 'overview-row';
@@ -272,6 +289,16 @@ function updateProps() {
     const side = jurteSideLength(el.type, el.w, el.h);
     $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${side.toFixed(2)} m`;
   }
+  const isP = isPlaneType(el.type);
+  $('#prop-plane-row').hidden = !isP;
+  $('#prop-plane-side-row').hidden = !isP;
+  if (isP) {
+    const parent = el.jurteId ? M.getElement(plan, el.jurteId) : null;
+    const n = parent && isJurteType(parent.type) ? jurteCorners(parent.type) : 0;
+    setIfNotActive('#prop-side', (el.side || 0) + 1);
+    setIfNotActive('#prop-depth', el.depth || 1.5);
+    $('#prop-plane-info').textContent = parent ? `an ${SYMBOLS[parent.type].label} (${n} Seiten)` : 'Jurte fehlt';
+  }
 }
 
 function renderList() {
@@ -355,10 +382,12 @@ svg.addEventListener('pointerdown', (e) => {
   if (elNode) {
     selectionId = elNode.getAttribute('data-el-id');
     const el = M.getElement(plan, selectionId);
-    const wpt = toWorld(e);
-    drag = { mode: 'move', dx: el.x - wpt.x, dy: el.y - wpt.y };
-    dragSnapshot = M.serializePlan(plan);
-    svg.setPointerCapture(e.pointerId);
+    if (el && !isPlaneType(el.type)) {
+      const wpt = toWorld(e);
+      drag = { mode: 'move', dx: el.x - wpt.x, dy: el.y - wpt.y };
+      dragSnapshot = M.serializePlan(plan);
+      svg.setPointerCapture(e.pointerId);
+    }
     renderAll();
     return;
   }
@@ -631,6 +660,22 @@ function bindToolbar() {
   $('#prop-rot').addEventListener('change', (e) => {
     const v = parseFloat(e.target.value);
     if (selectionId && Number.isFinite(v)) mutate(() => M.rotateElement(plan, selectionId, v));
+  });
+  $('#prop-side').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    const v = parseInt(e.target.value, 10);
+    if (el && isPlaneType(el.type) && Number.isFinite(v)) {
+      mutate(() => {
+        const parent = el.jurteId ? M.getElement(plan, el.jurteId) : null;
+        const n = parent && isJurteType(parent.type) ? jurteCorners(parent.type) : 1;
+        M.updateElement(plan, el.id, { side: ((Math.min(Math.max(v, 1), n) - 1) % n + n) % n });
+      });
+    }
+  });
+  $('#prop-depth').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    const v = parseFloat(e.target.value);
+    if (el && isPlaneType(el.type) && Number.isFinite(v)) mutate(() => M.updateElement(plan, el.id, { depth: M.clamp(v, 0.5, 5) }));
   });
   $('#prop-label').addEventListener('focus', () => { $('#prop-label')._snap = M.serializePlan(plan); });
   $('#prop-label').addEventListener('change', function () {

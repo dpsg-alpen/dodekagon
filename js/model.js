@@ -1,4 +1,4 @@
-import { SYMBOLS, isJurteType, jurteCorners, jurteArea } from './symbols.js';
+import { SYMBOLS, isJurteType, jurteCorners, jurteArea, jurteSideLength } from './symbols.js';
 
 export const PLAN_VERSION = 1;
 export const MIN_SIZE = 1;
@@ -66,10 +66,109 @@ export function updateElement(plan, id, patch) {
 }
 
 export function removeElement(plan, id) {
+  const el = getElement(plan, id);
   const i = plan.elements.findIndex((e) => e.id === id);
   if (i < 0) return false;
   plan.elements.splice(i, 1);
+  if (el && isJurteType(el.type)) {
+    plan.elements = plan.elements.filter((e) => e.jurteId !== id);
+  }
   return true;
+}
+
+export function isPlaneType(type) {
+  return type === 'seitenplane' || type === 'doppelplane';
+}
+
+export function planeSides(type) {
+  return type === 'doppelplane' ? 2 : 1;
+}
+
+export function jurteVertex(jurte, i) {
+  const n = jurteCorners(jurte.type);
+  const step = 360 / n;
+  const r = Math.min(jurte.w, jurte.h) / 2;
+  const a = ((jurte.rotation - 90 + i * step) * Math.PI) / 180;
+  return { x: jurte.x + Math.cos(a) * r, y: jurte.y + Math.sin(a) * r };
+}
+
+export function nearestSide(jurte, x, y) {
+  const n = jurteCorners(jurte.type);
+  const step = 360 / n;
+  const ang = (Math.atan2(y - jurte.y, x - jurte.x) * 180) / Math.PI;
+  const rel = ang - (jurte.rotation - 90);
+  const i = Math.round(rel / step - 0.5);
+  return ((i % n) + n) % n;
+}
+
+export function planeGeometry(plane, jurte) {
+  const n = jurteCorners(jurte.type);
+  const step = 360 / n;
+  const depth = Number.isFinite(plane.depth) && plane.depth > 0 ? plane.depth : 1.5;
+  const sides = planeSides(plane.type);
+  const i0 = ((Math.round(plane.side) % n) + n) % n;
+  const v = (i) => jurteVertex(jurte, i);
+  const sideNormal = (i) => {
+    const a = ((jurte.rotation - 90 + (i + 0.5) * step) * Math.PI) / 180;
+    return { x: Math.cos(a), y: Math.sin(a) };
+  };
+  const vi = [];
+  for (let k = 0; k <= sides; k++) vi.push(v(i0 + k));
+  if (sides === 1) {
+    const nrm = sideNormal(i0);
+    return [
+      vi[0],
+      vi[1],
+      { x: vi[1].x + nrm.x * depth, y: vi[1].y + nrm.y * depth },
+      { x: vi[0].x + nrm.x * depth, y: vi[0].y + nrm.y * depth },
+    ];
+  }
+  const n0 = sideNormal(i0);
+  const n1 = sideNormal(i0 + 1);
+  const bisA = ((jurte.rotation - 90 + (i0 + 1) * step) * Math.PI) / 180;
+  const bis = { x: Math.cos(bisA), y: Math.sin(bisA) };
+  const cornerOuter = { x: vi[1].x + bis.x * (depth / Math.cos(Math.PI / n)), y: vi[1].y + bis.y * (depth / Math.cos(Math.PI / n)) };
+  return [
+    vi[0],
+    vi[1],
+    vi[2],
+    { x: vi[2].x + n1.x * depth, y: vi[2].y + n1.y * depth },
+    cornerOuter,
+    { x: vi[0].x + n0.x * depth, y: vi[0].y + n0.y * depth },
+  ];
+}
+
+export function addPlane(plan, type, jurte, px, py) {
+  if (!isPlaneType(type)) throw new Error(`Kein Seitenplane-Typ: ${type}`);
+  if (!jurte || !isJurteType(jurte.type)) throw new Error('Seitenplane braucht eine Jurte');
+  const side = nearestSide(jurte, px, py);
+  const el = {
+    id: uid(),
+    type,
+    jurteId: jurte.id,
+    side,
+    depth: 1.5,
+    x: jurte.x,
+    y: jurte.y,
+    w: Math.min(jurte.w, jurte.h),
+    h: 2,
+    rotation: jurte.rotation || 0,
+    label: type === 'doppelplane' ? 'Doppelplane' : 'Seitenplane',
+    color: type === 'doppelplane' ? '#7a6a53' : '#9e8b6e',
+  };
+  plan.elements.push(el);
+  return el;
+}
+
+export function nearestJurte(plan, x, y, maxExtra = 4) {
+  let best = null;
+  for (const el of plan.elements) {
+    if (!isJurteType(el.type)) continue;
+    const r = Math.min(el.w, el.h) / 2;
+    const d = Math.hypot(el.x - x, el.y - y) - r;
+    if (d <= maxExtra && (!best || d < best.d)) best = { jurte: el, d };
+  }
+  return best ? best.jurte : null;
 }
 
 export function moveElement(plan, id, x, y) {
@@ -154,6 +253,16 @@ export function jurteSnap(plan, el, x, y) {
 
 export function jurteStats(plan) {
   const js = plan.elements.filter((e) => isJurteType(e.type));
+  const planes = plan.elements.filter((e) => isPlaneType(e.type));
+  let planeArea = 0;
+  let doppelplanen = 0;
+  for (const p of planes) {
+    if (p.type === 'doppelplane') doppelplanen++;
+    const j = p.jurteId ? getElement(plan, p.jurteId) : null;
+    if (j && isJurteType(j.type)) {
+      planeArea += planeSides(p.type) * jurteSideLength(j.type, j.w, j.h) * (Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5);
+    }
+  }
   let eckstangen = 0;
   let mittelstangen = 0;
   let dachstangen = 0;
@@ -181,6 +290,9 @@ export function jurteStats(plan) {
     dachstangen,
     flaeche,
     connections: jurteConnections(plan).length,
+    planes: planes.length,
+    doppelplanen,
+    planeArea,
     bbox: js.length ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY } : null,
   };
 }
@@ -249,6 +361,13 @@ export function deserializePlan(json) {
       rotation: Number.isFinite(e.rotation) ? (((Number(e.rotation) % 360) + 360) % 360) : 0,
       label: typeof e.label === 'string' ? e.label : (SYMBOLS[e.type].defaultLabel || ''),
       color: typeof e.color === 'string' ? e.color : SYMBOLS[e.type].color,
+      ...(isPlaneType(e.type)
+        ? {
+            jurteId: typeof e.jurteId === 'string' ? e.jurteId : null,
+            side: Number.isFinite(e.side) ? Math.round(e.side) : 0,
+            depth: Number.isFinite(e.depth) && e.depth > 0 ? Number(e.depth) : 1.5,
+          }
+        : {}),
     }));
   return createPlan({
     name: typeof data.name === 'string' ? data.name : 'Jurten-Konstruktion',

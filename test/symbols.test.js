@@ -47,14 +47,14 @@ test('Jurtenfamilie: Jurte 6m/12, Superjurte 8m/16, Gigajurte 9m/18 als echte n-
 });
 
 test('Palette ist auf Jurten-Konstruktion reduziert', () => {
-  for (const t of ['jurte', 'superjurte', 'gigajurte', 'text', 'pfeil', 'feld', 'kreis']) {
+  for (const t of ['jurte', 'superjurte', 'gigajurte', 'seitenplane', 'doppelplane', 'text', 'pfeil', 'feld', 'kreis']) {
     assert.ok(SYMBOLS[t], `Symbol fehlt: ${t}`);
   }
   for (const t of ['zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'see', 'wald', 'weg', 'eingang', 'parkplatz', 'absperrung']) {
     assert.ok(!SYMBOLS[t], `Lageplan-Symbol soll entfernt sein: ${t}`);
   }
-  assert.ok(CATEGORIES.length === 2);
-  assert.ok(isJurteType('gigajurte') && !isJurteType('pfeil'));
+  assert.equal(CATEGORIES.length, 3);
+  assert.ok(isJurteType('gigajurte') && !isJurteType('pfeil') && !isJurteType('seitenplane'));
 });
 
 test('Jurten-Masse: Seitenlaenge ca. 1,55 m, Flaechen plausibel', () => {

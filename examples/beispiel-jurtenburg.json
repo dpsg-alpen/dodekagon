@@ -20,6 +20,8 @@
     { "id": "jb-05", "type": "jurte", "x": 32, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe E", "color": "#c07f2e" },
     { "id": "jb-06", "type": "superjurte", "x": 39, "y": 20, "w": 8, "h": 8, "rotation": 0, "label": " Versammlung", "color": "#b0532f" },
     { "id": "jb-07", "type": "gigajurte", "x": 39, "y": 28, "w": 9, "h": 9, "rotation": 0, "label": "Schwarzzelt", "color": "#8a5fc0" },
-    { "id": "jb-08", "type": "text", "x": 28, "y": 12, "w": 20, "h": 3, "rotation": 0, "label": "Jurtenburg Beispiel", "color": "#222222" }
+    { "id": "jb-08", "type": "seitenplane", "jurteId": "jb-01", "side": 3, "depth": 1.5, "x": 20, "y": 20, "w": 6, "h": 2, "rotation": 0, "label": "Seitenplane", "color": "#9e8b6e" },
+    { "id": "jb-09", "type": "doppelplane", "jurteId": "jb-06", "side": 0, "depth": 1.5, "x": 39, "y": 20, "w": 8, "h": 2, "rotation": 0, "label": "Doppelplane", "color": "#7a6a53" },
+    { "id": "jb-10", "type": "text", "x": 28, "y": 12, "w": 20, "h": 3, "rotation": 0, "label": "Jurtenburg Beispiel", "color": "#222222" }
   ]
 }

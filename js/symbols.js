@@ -2,6 +2,7 @@ import { h } from './spec.js';
 
 export const CATEGORIES = [
   { id: 'unterkunft', label: 'Jurten (Schwarzzelte)' },
+  { id: 'zubehoer', label: 'Seitenplanen' },
   { id: 'markierung', label: 'Markierungen & Text' },
 ];
 
@@ -70,6 +71,20 @@ export const SYMBOLS = {
         h('line', { x1: -el.w / 2, y1: 0, x2: el.w / 2 - 1.4, y2: 0, stroke: el.color, 'stroke-width': 0.45, 'stroke-linecap': 'round' }),
         h('polygon', { points: `${el.w / 2},0 ${el.w / 2 - 1.6},${-0.9} ${el.w / 2 - 1.6},${0.9}`, fill: el.color, stroke: 'none' }),
       ];
+    },
+  },
+  seitenplane: {
+    label: 'Seitenplane (1 Seite)', category: 'zubehoer', defaultSize: { w: 3, h: 1.5 }, color: '#9e8b6e', defaultLabel: 'Seitenplane',
+    draw(h, el) {
+      return [h('rect', { x: -el.w / 2, y: -el.h / 2, width: el.w, height: el.h, ...shape(el, { 'fill-opacity': 0.45 }) })];
+    },
+  },
+  doppelplane: {
+    label: 'Doppelplane (2 Seiten)', category: 'zubehoer', defaultSize: { w: 4, h: 3 }, color: '#7a6a53', defaultLabel: 'Doppelplane',
+    draw(h, el) {
+      const w = el.w / 2;
+      const d = el.h / 2;
+      return [h('polygon', { points: `${-w},${-d} ${w},${-d} ${w},${d} ${-w / 2},${d} ${-w / 2},${-d / 2} ${-w},${-d / 2}`, ...shape(el, { 'fill-opacity': 0.45 }) })];
     },
   },
   text: {
