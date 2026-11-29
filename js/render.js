@@ -1,6 +1,5 @@
 import { h } from './spec.js';
 import { SYMBOLS } from './symbols.js';
-import { planMapLayerSpec, tileAttribution } from './map.js';
 import { jurteConnections } from './model.js';
 
 export { h };
@@ -19,19 +18,11 @@ export function hSvg(node) {
   return el;
 }
 
-export function renderInto(svg, plan, view, W, H, opts = {}) {
+export function renderInto(svg, plan, view, W, H) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
   const k = view.scale * view.zoom;
-  if (plan.map && opts.includeMap !== false) {
-    svg.appendChild(hSvg(h('defs', {}, [
-      h('clipPath', { id: 'plan-clip' }, [h('rect', { x: 0, y: 0, width: plan.width, height: plan.height })]),
-    ])));
-  }
   const world = hSvg(h('g', { id: 'world', transform: `translate(${view.tx} ${view.ty}) scale(${k})` }));
-  if (plan.map && opts.includeMap !== false) {
-    world.appendChild(hSvg(h('g', { id: 'map-bg', 'clip-path': 'url(#plan-clip)', opacity: 0.9 }, planMapLayerSpec(plan))));
-  }
   world.appendChild(renderPlanArea(plan));
   const conns = jurteConnections(plan);
   if (conns.length) {
@@ -46,18 +37,18 @@ export function renderInto(svg, plan, view, W, H, opts = {}) {
   }
   for (const el of plan.elements) world.appendChild(renderElement(el, k, view));
   svg.appendChild(world);
-  svg.appendChild(renderOverlays(plan, W, H, k, view, opts));
+  svg.appendChild(renderOverlays(plan, W, H, k, view));
 }
 
 export function renderApp(svg, plan, view) {
-  renderInto(svg, plan, view, svg.clientWidth || 900, svg.clientHeight || 600, { includeMap: true });
+  renderInto(svg, plan, view, svg.clientWidth || 900, svg.clientHeight || 600);
 }
 
 function renderPlanArea(plan) {
   const kids = [
     h('rect', {
       x: 0, y: 0, width: plan.width, height: plan.height,
-      fill: '#f8f6f0', 'fill-opacity': plan.map ? 0.55 : 1,
+      fill: '#f8f6f0',
       stroke: '#8a8a8a', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'data-bg': '1',
     }),
   ];
@@ -161,7 +152,7 @@ function titleNode(plan, W, H, tp) {
   return h('g', { class: 'titleblock' }, kids);
 }
 
-function renderOverlays(plan, W, H, k, view, opts = {}) {
+function renderOverlays(plan, W, H, k, view) {
   const tp = view.textPx || 14;
   const ov = plan.overlays || {};
   const kids = [];
@@ -174,12 +165,6 @@ function renderOverlays(plan, W, H, k, view, opts = {}) {
   if (ov.title) {
     const tt = titleNode(plan, W, H, tp);
     if (tt) kids.push(tt);
-  }
-  if (plan.map && opts.includeMap !== false) {
-    kids.push(h('text', {
-      x: W / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 10, 'font-family': 'sans-serif', fill: '#444',
-      'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3,
-    }, [tileAttribution(plan.map.server)]));
   }
   return hSvg(h('g', { id: 'overlay', 'pointer-events': 'none' }, kids));
 }
@@ -214,7 +199,7 @@ export function buildExportSvg(plan, pxPerM = 12) {
   svg.setAttribute('width', W);
   svg.setAttribute('height', H);
   const view = { scale: pxPerM, zoom: 1, tx: margin, ty: margin, textPx: Math.max(11, pxPerM * 1.7) };
-  renderInto(svg, plan, view, W, H, { includeMap: false });
+  renderInto(svg, plan, view, W, H);
   return svg;
 }
 

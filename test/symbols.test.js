@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SYMBOLS, CATEGORIES } from '../js/symbols.js';
+import { SYMBOLS, CATEGORIES, jurteSideLength, jurteArea, isJurteType } from '../js/symbols.js';
 import { h } from '../js/spec.js';
 
 const categoryIds = new Set(CATEGORIES.map((c) => c.id));
@@ -46,8 +46,21 @@ test('Jurtenfamilie: Jurte 6m/12, Superjurte 8m/16, Gigajurte 9m/18 als echte n-
   check('gigajurte', 9, 18);
 });
 
-test('Pfadfinder-Standardsymbole sind vorhanden', () => {
-  for (const t of ['jurte', 'zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'fahnenmast', 'eingang', 'parkplatz', 'see', 'wald', 'weg']) {
+test('Palette ist auf Jurten-Konstruktion reduziert', () => {
+  for (const t of ['jurte', 'superjurte', 'gigajurte', 'text', 'pfeil', 'feld', 'kreis']) {
     assert.ok(SYMBOLS[t], `Symbol fehlt: ${t}`);
   }
+  for (const t of ['zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'see', 'wald', 'weg', 'eingang', 'parkplatz', 'absperrung']) {
+    assert.ok(!SYMBOLS[t], `Lageplan-Symbol soll entfernt sein: ${t}`);
+  }
+  assert.ok(CATEGORIES.length === 2);
+  assert.ok(isJurteType('gigajurte') && !isJurteType('pfeil'));
+});
+
+test('Jurten-Masse: Seitenlaenge ca. 1,55 m, Flaechen plausibel', () => {
+  assert.ok(Math.abs(jurteSideLength('jurte', 6, 6) - 1.553) < 0.01);
+  assert.ok(Math.abs(jurteSideLength('superjurte', 8, 8) - 1.561) < 0.01);
+  assert.ok(Math.abs(jurteSideLength('gigajurte', 9, 9) - 1.563) < 0.01);
+  assert.ok(Math.abs(jurteArea('jurte', 6, 6) - 27.0) < 0.1);
+  assert.ok(jurteArea('pfeil', 12, 1.5) === 0);
 });

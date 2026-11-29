@@ -23,67 +23,55 @@ function bootApp() {
   return { dom, window, document: window.document, svg };
 }
 
-test('Smoke: App bootet, Palette gefuellt, Kartenmodus rendert Kacheln, Platzieren + Undo, Kartenflaeche uebernehmen', async () => {
+function elementPositions(svg) {
+  return [...svg.querySelectorAll('#world g.element')].map((g) => {
+    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform'));
+    return { x: Number(m[1]), y: Number(m[2]) };
+  });
+}
+
+test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Druck', async () => {
   const { window, document, svg } = bootApp();
   await import('../js/app.js');
 
-  assert.ok(document.querySelectorAll('.sym').length >= 20, 'Palette wurde nicht aufgebaut');
+  const jurteButtons = [...document.querySelectorAll('.sym')].filter((b) => b.title.startsWith('Jurte'));
+  assert.equal(jurteButtons.length, 1, 'genau eine Jurte (6 m) in der Palette');
+  assert.ok([...document.querySelectorAll('.sym')].some((b) => b.title.startsWith('Superjurte')), 'Superjurte fehlt');
+  assert.ok([...document.querySelectorAll('.sym')].some((b) => b.title.startsWith('Gigajurte')), 'Gigajurte fehlt');
   assert.ok(svg.querySelector('#world'), 'Plan-Ansicht fehlt nach Init');
 
-  document.querySelector('#btn-map').click();
-  assert.ok(document.body.classList.contains('map-mode'), 'map-mode Klasse fehlt nach Klick auf Karte');
-  const imgs = svg.querySelectorAll('#map-layer image');
-  assert.ok(imgs.length >= 9, `keine Kacheln im DOM (${imgs.length})`);
-  const href = imgs[0].getAttribute('href');
-  assert.match(href, /^https:\/\/tile\.openstreetmap\.org\/13\/\d+\/\d+\.png$/, `href kaputt: ${href}`);
-  assert.equal(imgs[0].getAttributeNS('http://www.w3.org/1999/xlink', 'href'), href, 'xlink:href fehlt/abweichend');
-  assert.ok(svg.querySelector('#map-overlay'), 'Karten-Overlay fehlt');
-  assert.ok(svg.textContent.includes('OpenStreetMap'), 'Attribution fehlt');
-
-  document.querySelector('#btn-select-area').click();
   const down = (x, y) => svg.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
-  const move = (x, y) => svg.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y }));
   const up = (x, y) => svg.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: x, clientY: y }));
-  down(300, 200);
-  move(500, 350);
-  up(500, 350);
-  assert.ok(svg.querySelector('#map-overlay rect'), 'Auswahlrechteck fehlt nach Drag');
-  assert.ok(!document.querySelector('#btn-apply-area').disabled, 'Uebernehmen-Button bleibt deaktiviert');
 
-  document.querySelector('#btn-apply-area').click();
-  assert.ok(!document.body.classList.contains('map-mode'), 'Kartenmodus wurde nicht verlassen');
-  const bgImgs = svg.querySelectorAll('#map-bg image');
-  assert.ok(bgImgs.length >= 4, `Hintergrundkarte fehlt im Plan (${bgImgs.length} Bilder)`);
-  assert.match(bgImgs[0].getAttribute('href'), /^https:\/\/tile\.openstreetmap\.org\//);
-
-  const jurteBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Jurte'));
-  assert.ok(jurteBtn, 'Jurte-Button fehlt');
-  jurteBtn.click();
-  const before = svg.querySelectorAll('#world g.element').length;
+  jurteButtons[0].click();
   down(400, 300);
   up(400, 300);
-  const after = svg.querySelectorAll('#world g.element').length;
-  assert.equal(after, before + 1, 'Platzieren per Klick hat nicht funktioniert');
+  down(423, 300);
+  up(423, 300);
+  const pos = elementPositions(svg);
+  assert.equal(pos.length, 2, 'zwei Jurten platziert');
+  const d = Math.hypot(pos[0].x - pos[1].x, pos[0].y - pos[1].y);
+  assert.ok(Math.abs(d - 6) < 0.01, `Jurten sollen Eckstange-an-Eckstange snappen (Abstand 6 m), ist ${d.toFixed(2)}`);
+  assert.equal(svg.querySelectorAll('#connections line').length, 1, 'eine Verbindungslinie erwartet');
+
   const overview = document.querySelector('#overview').textContent;
-  assert.ok(overview.includes('Jurte (6 m)') && overview.includes('12 Stangen'), `Uebersicht fehlt Jurte: ${overview}`);
-  assert.ok(overview.includes('Element(e)'), 'Uebersicht ohne Gesamtzahl');
+  assert.ok(overview.includes('24 Eck'), `Stangenliste fehlt in Uebersicht: ${overview}`);
+  assert.ok(overview.includes('2 Jurte'), 'Jurtenanzahl fehlt');
 
   const el = svg.querySelector('#world g.element');
   el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300 }));
-  svg.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 400, clientY: 300 }));
-  assert.ok(!document.querySelector('#props-body').hidden, 'Eigenschaften-Panel oeffnet sich nicht bei Auswahl');
+  up(400, 300);
+  assert.ok(!document.querySelector('#props-body').hidden, 'Eigenschaften oeffnet sich nicht');
+  assert.ok(document.querySelector('#prop-jurte').textContent.includes('12 Eckstangen'), 'Jurten-Info fehlt');
 
   window.dispatchEvent(new window.Event('beforeprint'));
   const vb = svg.getAttribute('viewBox').split(' ').map(Number);
   assert.ok((vb[2] === 1123 && vb[3] === 794) || (vb[2] === 794 && vb[3] === 1123), `Druck-Ansicht soll A4 sein, ist ${vb}`);
   const legendRect = svg.querySelector('.legend rect');
-  assert.ok(legendRect, 'Legende fehlt im Druck-Render');
-  assert.ok(Number(legendRect.getAttribute('x')) > vb[2] * 0.5, 'Legende muss rechts am Rand kleben, nicht mittig');
-  const compass = svg.querySelector('.compass circle');
-  assert.ok(compass && Number(compass.getAttribute('cx')) < 100, 'Nordpfeil muss links oben kleben');
+  assert.ok(legendRect && Number(legendRect.getAttribute('x')) > vb[2] * 0.5, 'Legende muss rechts am Rand kleben');
   window.dispatchEvent(new window.Event('afterprint'));
   assert.ok(svg.querySelector('#world'), 'nach afterprint fehlt die Plan-Ansicht');
 
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
-  assert.equal(svg.querySelectorAll('#world g.element').length, before, 'Undo stellt Element nicht wieder her');
+  assert.equal(svg.querySelectorAll('#world g.element').length, 1, 'Undo entfernt die zweite Jurte nicht');
 });

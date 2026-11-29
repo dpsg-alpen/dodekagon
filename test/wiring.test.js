@@ -16,11 +16,11 @@ function exportedNames(src) {
   return names;
 }
 
-test('app.js verwendet nur Exporte, die render/model/map wirklich bereitstellen', () => {
+test('app.js verwendet nur Exporte, die render/model wirklich bereitstellen', () => {
   const app = read('../js/app.js');
-  const modules = { R: read('../js/render.js'), M: read('../js/model.js'), MAP: read('../js/map.js') };
+  const modules = { R: read('../js/render.js'), M: read('../js/model.js') };
   const exportsOf = Object.fromEntries(Object.entries(modules).map(([k, v]) => [k, exportedNames(v)]));
-  const used = [...app.matchAll(/\b(R|M|MAP)\.([A-Za-z0-9_$]+)/g)].map((m) => [m[1], m[2]]);
+  const used = [...app.matchAll(/\b(R|M)\.([A-Za-z0-9_$]+)/g)].map((m) => [m[1], m[2]]);
   assert.ok(used.length > 10, 'Test soll tatsächlich Referenzen finden');
   for (const [ns, name] of used) {
     assert.ok(exportsOf[ns].has(name), `${ns}.${name} wird in app.js benutzt, ist aber nicht exportiert`);
@@ -40,7 +40,7 @@ test('alle in app.js verwendeten #ids existieren in index.html', () => {
 test('index.html lädt app.js als Modul und die referenzierten Dateien existieren', () => {
   const html = read('../index.html');
   assert.match(html, /<script type="module" src="js\/app\.js">/);
-  for (const f of ['js/app.js', 'js/render.js', 'js/model.js', 'js/map.js', 'js/symbols.js', 'js/spec.js', 'css/style.css']) {
+  for (const f of ['js/app.js', 'js/render.js', 'js/model.js', 'js/symbols.js', 'js/spec.js', 'css/style.css']) {
     read(`../${f}`);
   }
 });

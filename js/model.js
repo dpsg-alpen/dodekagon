@@ -1,4 +1,4 @@
-import { SYMBOLS, isJurteType, jurteCorners } from './symbols.js';
+import { SYMBOLS, isJurteType, jurteCorners, jurteArea } from './symbols.js';
 
 export const PLAN_VERSION = 1;
 export const MIN_SIZE = 1;
@@ -17,39 +17,21 @@ export function snap(v, grid) {
   return Math.round(v / g) * g;
 }
 
-function validMap(m) {
-  if (!m || typeof m !== 'object') return null;
-  const keys = ['lat', 'lon', 'z', 'nLat', 'sLat', 'wLon', 'eLon'];
-  if (!keys.every((k) => Number.isFinite(m[k]))) return null;
-  return {
-    lat: m.lat,
-    lon: m.lon,
-    z: Math.round(m.z),
-    nLat: m.nLat,
-    sLat: m.sLat,
-    wLon: m.wLon,
-    eLon: m.eLon,
-    server: typeof m.server === 'string' && m.server ? m.server : 'osm',
-  };
-}
-
 export function createPlan(overrides = {}) {
   const base = {
     version: PLAN_VERSION,
-    name: 'Neuer Aufbauplan',
-    width: 200,
-    height: 140,
+    name: 'Neue Jurten-Konstruktion',
+    width: 120,
+    height: 80,
     gridSize: 5,
     showGrid: true,
-    meta: { title: 'Aufbauplan', event: '', date: '', author: '' },
+    meta: { title: 'Jurten-Konstruktion', event: '', date: '', author: '' },
     overlays: { legend: true, compass: true, scaleBar: true, title: true },
-    map: null,
     elements: [],
   };
   const plan = { ...base, ...overrides };
   plan.meta = { ...base.meta, ...(overrides.meta || {}) };
   plan.overlays = { ...base.overlays, ...(overrides.overlays || {}) };
-  plan.map = validMap(overrides.map);
   plan.elements = Array.isArray(overrides.elements) ? overrides.elements : [];
   return plan;
 }
@@ -170,6 +152,39 @@ export function jurteSnap(plan, el, x, y) {
   return best;
 }
 
+export function jurteStats(plan) {
+  const js = plan.elements.filter((e) => isJurteType(e.type));
+  let eckstangen = 0;
+  let mittelstangen = 0;
+  let dachstangen = 0;
+  let flaeche = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const j of js) {
+    const n = jurteCorners(j.type);
+    eckstangen += n;
+    mittelstangen += 1;
+    dachstangen += n;
+    flaeche += jurteArea(j.type, j.w, j.h);
+    const r = Math.min(j.w, j.h) / 2;
+    minX = Math.min(minX, j.x - r);
+    maxX = Math.max(maxX, j.x + r);
+    minY = Math.min(minY, j.y - r);
+    maxY = Math.max(maxY, j.y + r);
+  }
+  return {
+    count: js.length,
+    eckstangen,
+    mittelstangen,
+    dachstangen,
+    flaeche,
+    connections: jurteConnections(plan).length,
+    bbox: js.length ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY } : null,
+  };
+}
+
 export function jurteConnections(plan) {
   const out = [];
   const js = plan.elements.filter((e) => isJurteType(e.type));
@@ -236,14 +251,13 @@ export function deserializePlan(json) {
       color: typeof e.color === 'string' ? e.color : SYMBOLS[e.type].color,
     }));
   return createPlan({
-    name: typeof data.name === 'string' ? data.name : 'Lageplan',
+    name: typeof data.name === 'string' ? data.name : 'Jurten-Konstruktion',
     width: num(data.width, 200),
     height: num(data.height, 140),
     gridSize: num(data.gridSize, 5),
     showGrid: data.showGrid !== false,
     meta: data.meta,
     overlays: data.overlays,
-    map: data.map,
     elements,
   });
 }

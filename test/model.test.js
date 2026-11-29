@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createPlan, addElement, getElement, updateElement, removeElement, moveElement,
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
-  deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections,
+  deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections, jurteStats,
 } from '../js/model.js';
 import { SYMBOLS } from '../js/symbols.js';
 
@@ -22,11 +22,10 @@ test('clamp begrenzt Werte', () => {
 test('createPlan liefert gültige Defaults', () => {
   const p = createPlan();
   assert.equal(p.version, PLAN_VERSION);
-  assert.equal(p.map, null);
   assert.deepEqual(p.elements, []);
   assert.equal(p.overlays.legend, true);
-  assert.equal(p.name, 'Neuer Aufbauplan');
-  assert.equal(p.meta.title, 'Aufbauplan');
+  assert.equal(p.name, 'Neue Jurten-Konstruktion');
+  assert.equal(p.meta.title, 'Jurten-Konstruktion');
 });
 
 test('addElement snappt Position und setzt Defaults', () => {
@@ -75,9 +74,9 @@ test('rotateElement snappt auf 15° und normalisiert', () => {
 
 test('updateElement und removeElement', () => {
   const p = createPlan();
-  const el = addElement(p, 'zelt', { x: 10, y: 10 });
-  updateElement(p, el.id, { label: 'Zelt 9' });
-  assert.equal(getElement(p, el.id).label, 'Zelt 9');
+  const el = addElement(p, 'feld', { x: 10, y: 10 });
+  updateElement(p, el.id, { label: 'Markierung 9' });
+  assert.equal(getElement(p, el.id).label, 'Markierung 9');
   assert.equal(removeElement(p, el.id), true);
   assert.equal(removeElement(p, el.id), false);
   assert.equal(p.elements.length, 0);
@@ -98,21 +97,18 @@ test('usedTypes listet eindeutige Typen', () => {
   const p = createPlan();
   addElement(p, 'jurte', { x: 10, y: 10 });
   addElement(p, 'jurte', { x: 30, y: 10 });
-  addElement(p, 'see', { x: 50, y: 50 });
-  assert.deepEqual(usedTypes(p), ['jurte', 'see']);
+  addElement(p, 'feld', { x: 50, y: 50 });
+  assert.deepEqual(usedTypes(p), ['jurte', 'feld']);
 });
 
 test('serialize/deserialize Roundtrip bleibt gleich', () => {
   const p = createPlan({ name: 'Test', width: 120, height: 90, gridSize: 2 });
   p.meta.event = 'Zeltlager';
-  p.map = { lat: 47.5, lon: 10.5, z: 14, nLat: 47.6, sLat: 47.4, wLon: 10.4, eLon: 10.6, server: 'osm' };
   addElement(p, 'jurte', { x: 12, y: 22 });
-  addElement(p, 'lagerfeuer', { x: 40, y: 40 });
+  addElement(p, 'superjurte', { x: 40, y: 40 });
   const json = serializePlan(p);
   const back = deserializePlan(json);
   assert.deepEqual(back, p);
-  assert.equal(back.map.z, 14);
-  assert.equal(back.map.server, 'osm');
 });
 
 test('deserializePlan lehnt falsche Version ab', () => {
@@ -125,7 +121,7 @@ test('deserializePlan filtert ungültige Elemente', () => {
     elements: [
       { id: 'a', type: 'jurte', x: 5, y: 5 },
       { type: 'kaputt', x: 1, y: 1 },
-      { type: 'see', x: 'x', y: 2 },
+      { type: 'feld', x: 'x', y: 2 },
     ],
   }));
   assert.equal(p.elements.length, 1);
@@ -214,7 +210,7 @@ test('jurteSnap: keine Snap bei grossem Abstand, nur fuer Jurten', () => {
   addElement(p, 'jurte', { x: 50, y: 50 });
   const b = addElement(p, 'jurte', { x: 200, y: 200 });
   assert.equal(jurteSnap(p, b, 120, 120), null);
-  const z = addElement(p, 'zelt', { x: 60, y: 60 });
+  const z = addElement(p, 'feld', { x: 60, y: 60 });
   assert.equal(jurteSnap(p, z, 56, 50), null);
   const a = getElement(p, b.id);
   assert.equal(jurteSnap(p, a, 56, 50) !== null, true, 'Jurte snapt, sich selbst ausgenommen');
@@ -236,6 +232,22 @@ test('jurteConnections: verbundene Jurten ergeben Kante/Knoten', () => {
   updateElement(p, b.id, { x: 80, y: 80, rotation: 0 });
   assert.equal(jurteConnections(p).length, 0);
   assert.ok(a.id);
+});
+
+test('jurteStats: Stangenliste, Flaeche, Verbindungen, Bounding Box', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  assert.equal(jurteStats(p).count, 0);
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const s = addElement(p, 'superjurte', { x: 200, y: 200 });
+  updateElement(p, s.id, { x: 57, y: 50, rotation: 0 });
+  const st = jurteStats(p);
+  assert.equal(st.count, 2);
+  assert.equal(st.eckstangen, 12 + 16);
+  assert.equal(st.mittelstangen, 2);
+  assert.equal(st.dachstangen, 12 + 16);
+  assert.equal(st.connections, 1);
+  assert.ok(Math.abs(st.flaeche - (27 + 48.98)) < 0.1, `Flaeche ${st.flaeche}`);
+  assert.ok(st.bbox && Math.abs(st.bbox.w - (57 + 4 - (50 - 3))) < 1e-9, `bbox ${JSON.stringify(st.bbox)}`);
 });
 
 test('History: undo/redo', () => {

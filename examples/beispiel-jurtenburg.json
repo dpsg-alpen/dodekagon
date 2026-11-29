@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "Beispiel-Jurtenburg",
+  "width": 60,
+  "height": 40,
+  "gridSize": 5,
+  "showGrid": true,
+  "meta": {
+    "title": "Jurtenburg Beispiel",
+    "event": "Beispiel-Konstruktion",
+    "date": "",
+    "author": "Stamm Alpen"
+  },
+  "overlays": { "legend": true, "compass": true, "scaleBar": true, "title": true },
+  "elements": [
+    { "id": "jb-01", "type": "jurte", "x": 20, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe A", "color": "#c07f2e" },
+    { "id": "jb-02", "type": "jurte", "x": 26, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe B", "color": "#c07f2e" },
+    { "id": "jb-03", "type": "jurte", "x": 20, "y": 26, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe C", "color": "#c07f2e" },
+    { "id": "jb-04", "type": "jurte", "x": 26, "y": 26, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe D", "color": "#c07f2e" },
+    { "id": "jb-05", "type": "jurte", "x": 32, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Gruppe E", "color": "#c07f2e" },
+    { "id": "jb-06", "type": "superjurte", "x": 39, "y": 20, "w": 8, "h": 8, "rotation": 0, "label": " Versammlung", "color": "#b0532f" },
+    { "id": "jb-07", "type": "gigajurte", "x": 39, "y": 28, "w": 9, "h": 9, "rotation": 0, "label": "Schwarzzelt", "color": "#8a5fc0" },
+    { "id": "jb-08", "type": "text", "x": 28, "y": 12, "w": 20, "h": 3, "rotation": 0, "label": "Jurtenburg Beispiel", "color": "#222222" }
+  ]
+}

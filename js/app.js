@@ -1,7 +1,6 @@
-import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners } from './symbols.js';
+import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
 import * as M from './model.js';
 import * as R from './render.js';
-import * as MAP from './map.js';
 
 const $ = (s) => document.querySelector(s);
 const svg = $('#canvas');
@@ -16,36 +15,6 @@ let placeType = null;
 const history = new M.History();
 let drag = null;
 let dragSnapshot = null;
-
-let mapMode = false;
-const mapState = { lat: 47.55, lon: 10.0, z: 13 };
-let mapSel = null;
-let selectArmed = false;
-let selDrag = null;
-let mapDrag = null;
-
-const TILESERVER_KEY = 'dodekagon:tileserver';
-let tileServer = MAP.DEFAULT_TILE_SERVER;
-let tileProbeFailed = false;
-let tileStats = { ok: 0, err: 0, total: 0 };
-
-function paintTileStats() {
-  const n = svg.querySelector('#tile-stats');
-  if (n) n.textContent = `Kacheln: ${tileStats.ok}/${tileStats.total} geladen${tileStats.err ? ` · ${tileStats.err} fehlgeschlagen` : ''}`;
-}
-
-function probeTiles() {
-  tileProbeFailed = false;
-  const z = mapState.z;
-  const gx = Math.floor(MAP.lonToX(mapState.lon, z) / MAP.TILE_SIZE);
-  const gy = Math.floor(MAP.latToY(mapState.lat, z) / MAP.TILE_SIZE);
-  const img = new Image();
-  img.onerror = () => {
-    tileProbeFailed = true;
-    if (mapMode) renderMapMode(); else renderAll();
-  };
-  img.src = MAP.tileUrl(tileServer, z, gx, gy);
-}
 
 function toast(msg) {
   const t = $('#toast');
@@ -77,7 +46,7 @@ function loadPlan(p) {
   placeType = null;
   history.clear();
   history.push(M.serializePlan(plan));
-  if (mapMode) renderMapMode(); else renderAll();
+  renderAll();
   syncToolbar();
   autosave();
 }
@@ -128,21 +97,26 @@ function renderAll() {
 function renderOverview() {
   const div = $('#overview');
   div.innerHTML = '';
+  const stats = M.jurteStats(plan);
   const total = document.createElement('div');
   total.className = 'overview-total';
-  total.textContent = `${plan.elements.length} Element(e) · Fläche ${plan.width} × ${plan.height} m`;
+  total.textContent = `${plan.elements.length} Element(e) · ${stats.count} Jurte(n) · Fläche ${plan.width} × ${plan.height} m`;
   div.appendChild(total);
-  const counts = {};
-  for (const el of plan.elements) {
-    const cat = (SYMBOLS[el.type] && SYMBOLS[el.type].category) || 'sonstiges';
-    counts[cat] = (counts[cat] || 0) + 1;
-  }
-  for (const c of CATEGORIES) {
-    if (!counts[c.id]) continue;
+  if (stats.count) {
     const row = document.createElement('div');
     row.className = 'overview-row';
-    row.textContent = `${counts[c.id]}× ${c.label}`;
+    row.textContent = `Stangenliste: ${stats.eckstangen} Eck- · ${stats.mittelstangen} Mittel- · ${stats.dachstangen} Dachstangen`;
     div.appendChild(row);
+    const row2 = document.createElement('div');
+    row2.className = 'overview-row';
+    row2.textContent = `Grundfläche: ${stats.flaeche.toFixed(1)} m² · ${stats.connections} Verbindung(en)`;
+    div.appendChild(row2);
+    if (stats.bbox) {
+      const row3 = document.createElement('div');
+      row3.className = 'overview-row';
+      row3.textContent = `Ausdehnung: ${stats.bbox.w.toFixed(1)} × ${stats.bbox.h.toFixed(1)} m`;
+      div.appendChild(row3);
+    }
   }
   const jurtas = plan.elements.filter((e) => isJurteType(e.type));
   if (jurtas.length) {
@@ -153,7 +127,24 @@ function renderOverview() {
     for (const j of jurtas) {
       const row = document.createElement('div');
       row.className = 'overview-row jurte';
-      row.textContent = `${SYMBOLS[j.type].label} – ${jurteCorners(j.type)} Stangen${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
+      const n = jurteCorners(j.type);
+      const side = jurteSideLength(j.type, j.w, j.h);
+      row.textContent = `${SYMBOLS[j.type].label} – ${n} Stangen · Seite ≈ ${side.toFixed(2)} m${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
+      div.appendChild(row);
+    }
+  }
+  const others = plan.elements.filter((e) => !isJurteType(e.type));
+  if (others.length) {
+    const sub = document.createElement('div');
+    sub.className = 'overview-sub';
+    sub.textContent = 'Markierungen:';
+    div.appendChild(sub);
+    const counts = {};
+    for (const el of others) counts[el.type] = (counts[el.type] || 0) + 1;
+    for (const [type, n] of Object.entries(counts)) {
+      const row = document.createElement('div');
+      row.className = 'overview-row';
+      row.textContent = `${n}× ${SYMBOLS[type] ? SYMBOLS[type].label : type}`;
       div.appendChild(row);
     }
   }
@@ -163,7 +154,7 @@ function drawHandles() {
   const old = svg.querySelector('#handles');
   if (old) old.remove();
   const el = selectionId ? M.getElement(plan, selectionId) : null;
-  if (!el || mapMode) return;
+  if (!el) return;
   const k = view.scale * view.zoom;
   const rad = ((el.rotation || 0) * Math.PI) / 180;
   const cos = Math.cos(rad);
@@ -250,7 +241,7 @@ function buildPalette() {
 }
 
 function syncPlaceCursor() {
-  svg.classList.toggle('placing', !!placeType && !mapMode);
+  svg.classList.toggle('placing', !!placeType);
   for (const b of document.querySelectorAll('.sym')) b.classList.remove('active');
   if (placeType) {
     const idx = Object.keys(SYMBOLS).indexOf(placeType);
@@ -276,7 +267,11 @@ function updateProps() {
   setIfNotActive('#prop-rot', el.rotation || 0);
   const isJ = isJurteType(el.type);
   $('#prop-jurte-row').hidden = !isJ;
-  if (isJ) $('#prop-jurte').textContent = `${jurteCorners(el.type)} Eckstangen · Ø ${Math.min(el.w, el.h)} m`;
+  if (isJ) {
+    const n = jurteCorners(el.type);
+    const side = jurteSideLength(el.type, el.w, el.h);
+    $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${side.toFixed(2)} m`;
+  }
 }
 
 function renderList() {
@@ -304,13 +299,7 @@ function renderList() {
 function updateStatus(pos) {
   const posEl = $('#status-pos');
   const selEl = $('#status-sel');
-  if (mapMode) {
-    posEl.textContent = pos ? `Lat ${pos.lat.toFixed(5)} · Lon ${pos.lon.toFixed(5)} · Zoom ${mapState.z}` : '';
-  } else if (pos) {
-    posEl.textContent = `x ${pos.x.toFixed(1)} m · y ${pos.y.toFixed(1)} m`;
-  } else {
-    posEl.textContent = '';
-  }
+  posEl.textContent = pos ? `x ${pos.x.toFixed(1)} m · y ${pos.y.toFixed(1)} m` : '';
   const el = selectionId ? M.getElement(plan, selectionId) : null;
   selEl.textContent = el ? `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` – ${el.label}` : ''} (${el.w} × ${el.h} m)` : `${plan.elements.length} Elemente`;
 }
@@ -329,7 +318,6 @@ function syncToolbar() {
   $('#chk-compass').checked = plan.overlays.compass !== false;
   $('#chk-scalebar').checked = plan.overlays.scaleBar !== false;
   $('#chk-title').checked = plan.overlays.title !== false;
-  $('#btn-clear-map').hidden = !plan.map;
   document.title = `${plan.name} – Dodekagon`;
 }
 
@@ -354,166 +342,8 @@ function zoomAt(cx, cy, factor) {
   renderAll();
 }
 
-function setMapMode(on) {
-  mapMode = on;
-  document.body.classList.toggle('map-mode', on);
-  $('#btn-select-area').hidden = !on;
-  $('#btn-apply-area').hidden = !on;
-  $('#btn-map').textContent = on ? '✕ Karte schließen' : '🗺 Karte';
-  if (on) {
-    if (plan.map) {
-      mapState.lat = plan.map.lat;
-      mapState.lon = plan.map.lon;
-      mapState.z = plan.map.z;
-      mapSel = { nLat: plan.map.nLat, sLat: plan.map.sLat, wLon: plan.map.wLon, eLon: plan.map.eLon };
-      if (plan.map.server) {
-        tileServer = plan.map.server;
-        const sel = $('#tile-server');
-        if (sel) sel.value = tileServer;
-      }
-    }
-    selectArmed = false;
-    selDrag = null;
-    probeTiles();
-    renderMapMode();
-  } else {
-    selectArmed = false;
-    selDrag = null;
-    renderAll();
-  }
-}
-
-function renderMapMode() {
-  const W = svg.clientWidth || 900;
-  const H = svg.clientHeight || 600;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.replaceChildren();
-  const layer = R.hSvg(R.h('g', { id: 'map-layer' }, MAP.mapTilesSpec(mapState, W, H, tileServer)));
-  svg.appendChild(layer);
-  tileStats = { ok: 0, err: 0, total: layer.childNodes.length };
-  for (const img of layer.querySelectorAll('image')) {
-    img.addEventListener('load', () => { tileStats.ok++; paintTileStats(); });
-    img.addEventListener('error', () => { tileStats.err++; paintTileStats(); });
-  }
-  const ov = [];
-  if (mapSel) ov.push(...MAP.mapSelectionSpec(mapState, mapSel, W, H));
-  if (selDrag) {
-    const x = Math.min(selDrag.sx, selDrag.cx);
-    const y = Math.min(selDrag.sy, selDrag.cy);
-    ov.push(R.h('rect', {
-      x, y,
-      width: Math.abs(selDrag.cx - selDrag.sx),
-      height: Math.abs(selDrag.cy - selDrag.sy),
-      fill: '#2563eb', 'fill-opacity': 0.12, stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '6 4',
-    }));
-  }
-  if (selectArmed) {
-    ov.push(R.h('text', {
-      x: W / 2, y: 24, 'text-anchor': 'middle', 'font-size': 14, 'font-family': 'sans-serif', fill: '#1e3a8a',
-      'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4,
-    }, ['Fläche auf der Karte aufziehen… (Ziehen mit der Maus, Zoomen mit dem Mausrad)']));
-  }
-  if (tileProbeFailed) {
-    ov.push(R.h('text', {
-      x: W / 2, y: selectArmed ? 48 : 28, 'text-anchor': 'middle', 'font-size': 13, 'font-family': 'sans-serif', fill: '#b91c1c',
-      'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4,
-    }, ['⚠ Kacheln konnten nicht geladen werden – Internetverbindung/Adblocker prüfen oder anderen Kachelserver oben wählen']));
-  }
-  ov.push(R.h('text', {
-    id: 'tile-stats', x: 8, y: H - 24, 'font-size': 11, 'font-family': 'sans-serif', fill: '#333',
-    'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3,
-  }, [`Kacheln: 0/${tileStats.total} geladen`]));
-  ov.push(MAP.mapAttributionSpec(W, H, MAP.tileAttribution(tileServer)));
-  svg.appendChild(R.hSvg(R.h('g', { id: 'map-overlay', 'pointer-events': 'none' }, ov)));
-  $('#btn-apply-area').disabled = !mapSel;
-  updateStatus();
-}
-
-function mapZoomAt(cx, cy, dir) {
-  const z0 = mapState.z;
-  const z1 = M.clamp(z0 + dir, MAP.MIN_ZOOM, MAP.MAX_ZOOM);
-  if (z1 === z0) return;
-  const W = svg.clientWidth || 900;
-  const H = svg.clientHeight || 600;
-  const c0 = MAP.lonLatToTile(mapState.lon, mapState.lat, z0);
-  const gx = c0.x + (cx - W / 2);
-  const gy = c0.y + (cy - H / 2);
-  const f = Math.pow(2, z1 - z0);
-  const c1 = { x: gx * f - (cx - W / 2), y: gy * f - (cy - H / 2) };
-  const ll = MAP.tileToLonLat(c1.x, c1.y, z1);
-  mapState.lat = ll.lat;
-  mapState.lon = ll.lon;
-  mapState.z = z1;
-  renderMapMode();
-}
-
-function mapPointerDown(e) {
-  const r = svg.getBoundingClientRect();
-  const sx = e.clientX - r.left;
-  const sy = e.clientY - r.top;
-  svg.setPointerCapture(e.pointerId);
-  if (selectArmed) {
-    selDrag = { sx, sy, cx: sx, cy: sy };
-  } else {
-    mapDrag = { sx, sy, lon: mapState.lon, lat: mapState.lat };
-  }
-}
-
-function mapPointerMove(e) {
-  const r = svg.getBoundingClientRect();
-  const W = svg.clientWidth || 900;
-  const H = svg.clientHeight || 600;
-  const sx = e.clientX - r.left;
-  const sy = e.clientY - r.top;
-  if (selDrag) {
-    selDrag.cx = sx;
-    selDrag.cy = sy;
-    renderMapMode();
-    return;
-  }
-  if (mapDrag) {
-    const c0 = MAP.lonLatToTile(mapDrag.lon, mapDrag.lat, mapState.z);
-    const ll = MAP.tileToLonLat(c0.x - (sx - mapDrag.sx), c0.y - (sy - mapDrag.sy), mapState.z);
-    mapState.lon = ll.lon;
-    mapState.lat = ll.lat;
-    renderMapMode();
-    return;
-  }
-  const g = MAP.screenToGlobal(mapState, W, H, sx, sy);
-  const ll = MAP.tileToLonLat(g.x, g.y, mapState.z);
-  updateStatus(ll);
-}
-
-function mapPointerUp(e) {
-  if (selDrag) {
-    const r = svg.getBoundingClientRect();
-    const W = svg.clientWidth || 900;
-    const H = svg.clientHeight || 600;
-    const g0 = MAP.screenToGlobal(mapState, W, H, selDrag.sx, selDrag.sy);
-    const g1 = MAP.screenToGlobal(mapState, W, H, selDrag.cx, selDrag.cy);
-    const ll0 = MAP.tileToLonLat(g0.x, g0.y, mapState.z);
-    const ll1 = MAP.tileToLonLat(g1.x, g1.y, mapState.z);
-    if (Math.abs(g1.x - g0.x) > 8 && Math.abs(g1.y - g0.y) > 8) {
-      mapSel = {
-        nLat: Math.max(ll0.lat, ll1.lat),
-        sLat: Math.min(ll0.lat, ll1.lat),
-        wLon: Math.min(ll0.lon, ll1.lon),
-        eLon: Math.max(ll0.lon, ll1.lon),
-      };
-    }
-    selDrag = null;
-    selectArmed = false;
-    renderMapMode();
-  }
-  mapDrag = null;
-}
-
 svg.addEventListener('pointerdown', (e) => {
   svg.focus();
-  if (mapMode) {
-    mapPointerDown(e);
-    return;
-  }
   const hp = e.target.closest ? e.target.closest('.handle') : null;
   if (hp) {
     drag = { mode: hp.getAttribute('data-handle') };
@@ -542,10 +372,6 @@ svg.addEventListener('pointerdown', (e) => {
 });
 
 svg.addEventListener('pointermove', (e) => {
-  if (mapMode) {
-    mapPointerMove(e);
-    return;
-  }
   if (!drag) {
     updateStatus(toWorld(e));
     return;
@@ -575,10 +401,6 @@ svg.addEventListener('pointermove', (e) => {
 });
 
 svg.addEventListener('pointerup', () => {
-  if (mapMode) {
-    mapPointerUp();
-    return;
-  }
   if (drag && drag.mode !== 'pan' && dragSnapshot && M.serializePlan(plan) !== dragSnapshot) {
     history.push(dragSnapshot);
     autosave();
@@ -591,19 +413,12 @@ svg.addEventListener('pointerup', () => {
 svg.addEventListener('wheel', (e) => {
   e.preventDefault();
   const r = svg.getBoundingClientRect();
-  const cx = e.clientX - r.left;
-  const cy = e.clientY - r.top;
-  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-  if (mapMode) {
-    mapZoomAt(cx, cy, e.deltaY < 0 ? 1 : -1);
-  } else {
-    zoomAt(cx, cy, factor);
-  }
+  zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
 }, { passive: false });
 
 svg.addEventListener('dblclick', (e) => {
   const elNode = e.target.closest ? e.target.closest('g.element') : null;
-  if (elNode && !mapMode) {
+  if (elNode) {
     selectionId = elNode.getAttribute('data-el-id');
     renderAll();
     $('#prop-label').focus();
@@ -618,7 +433,6 @@ svg.addEventListener('dragover', (e) => {
 
 svg.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (mapMode) return;
   const type = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || placeType;
   if (type && SYMBOLS[type]) {
     const wpt = toWorld(e);
@@ -630,14 +444,8 @@ svg.addEventListener('drop', (e) => {
 
 svg.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  if (mapMode) {
-    selectArmed = false;
-    selDrag = null;
-    renderMapMode();
-  } else {
-    placeType = null;
-    syncPlaceCursor();
-  }
+  placeType = null;
+  syncPlaceCursor();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -646,7 +454,7 @@ window.addEventListener('keydown', (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selectionId && !mapMode) {
+    if (selectionId) {
       e.preventDefault();
       mutate(() => {
         M.removeElement(plan, selectionId);
@@ -661,7 +469,7 @@ window.addEventListener('keydown', (e) => {
     redo();
   } else if (ctrl && key === 'd') {
     e.preventDefault();
-    if (selectionId && !mapMode) {
+    if (selectionId) {
       mutate(() => {
         const c = M.duplicateElement(plan, selectionId);
         selectionId = c ? c.id : null;
@@ -671,17 +479,11 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     saveJson();
   } else if (e.key === 'Escape') {
-    if (mapMode) {
-      selectArmed = false;
-      selDrag = null;
-      renderMapMode();
-    } else {
-      placeType = null;
-      selectionId = null;
-      syncPlaceCursor();
-      renderAll();
-    }
-  } else if (e.key.startsWith('Arrow') && selectionId && !mapMode) {
+    placeType = null;
+    selectionId = null;
+    syncPlaceCursor();
+    renderAll();
+  } else if (e.key.startsWith('Arrow') && selectionId) {
     e.preventDefault();
     const el = M.getElement(plan, selectionId);
     if (!el) return;
@@ -692,27 +494,20 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('resize', () => {
-  if (mapMode) renderMapMode(); else renderAll();
-});
+window.addEventListener('resize', () => renderAll());
 
 function renderPrint() {
   const { W, H, view: pv } = R.printView(plan, view.scale);
-  R.renderInto(svg, plan, pv, W, H, { includeMap: true });
+  R.renderInto(svg, plan, pv, W, H);
 }
 
-window.addEventListener('beforeprint', () => {
-  if (!mapMode) renderPrint();
-});
-
-window.addEventListener('afterprint', () => {
-  if (mapMode) renderMapMode(); else renderAll();
-});
+window.addEventListener('beforeprint', renderPrint);
+window.addEventListener('afterprint', renderAll);
 
 function saveJson() {
   const blob = new Blob([M.serializePlan(plan)], { type: 'application/json' });
-  R.downloadBlob(blob, `${plan.name || 'aufbauplan'}.json`);
-  toast('Plan als JSON gespeichert');
+  R.downloadBlob(blob, `${plan.name || 'jurten-konstruktion'}.json`);
+  toast('Konstruktion als JSON gespeichert');
 }
 
 function bindLive(input, set) {
@@ -720,7 +515,7 @@ function bindLive(input, set) {
   input.addEventListener('focus', () => { snapBefore = M.serializePlan(plan); });
   input.addEventListener('input', () => {
     set(input.value);
-    if (mapMode) renderMapMode(); else renderAll();
+    renderAll();
     autosave();
   });
   input.addEventListener('change', () => {
@@ -731,18 +526,18 @@ function bindLive(input, set) {
 
 function bindToolbar() {
   $('#btn-new').addEventListener('click', () => {
-    if (!confirm('Neuen Plan erstellen? Ungespeicherte Änderungen gehen verloren.')) return;
+    if (!confirm('Neue Konstruktion erstellen? Ungespeicherte Änderungen gehen verloren.')) return;
     loadPlan(M.createPlan());
     fitView();
-    toast('Neuer Plan');
+    toast('Neue Jurten-Konstruktion');
   });
   $('#btn-example').addEventListener('click', async () => {
     try {
-      const res = await fetch('examples/beispiel-lager.json');
+      const res = await fetch('examples/beispiel-jurtenburg.json');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       loadPlan(M.deserializePlan(await res.json()));
       fitView();
-      toast('Beispiel-Zeltlager geladen');
+      toast('Beispiel-Jurtenburg geladen');
     } catch (err) {
       toast(`Beispiel konnte nicht geladen werden: ${err.message}`);
     }
@@ -777,8 +572,8 @@ function bindToolbar() {
     try {
       const S = M.clamp(3200 / plan.width, 4, 30);
       const ex = R.buildExportSvg(plan, S);
-      await R.exportPng(ex, `${plan.name || 'aufbauplan'}.png`);
-      toast(plan.map ? 'PNG exportiert (ohne Hintergrundkarte – beim Drucken/PDF wird sie mit ausgegeben)' : 'PNG exportiert');
+      await R.exportPng(ex, `${plan.name || 'jurten-konstruktion'}.png`);
+      toast('PNG exportiert');
     } catch (err) {
       toast(`PNG-Export fehlgeschlagen: ${err.message}`);
     }
@@ -786,69 +581,15 @@ function bindToolbar() {
   $('#btn-svg').addEventListener('click', () => {
     const S = M.clamp(1600 / plan.width, 3, 16);
     const ex = R.buildExportSvg(plan, S);
-    R.downloadBlob(new Blob([R.svgToString(ex)], { type: 'image/svg+xml' }), `${plan.name || 'aufbauplan'}.svg`);
-    toast(plan.map ? 'SVG exportiert (ohne Hintergrundkarte)' : 'SVG exportiert');
+    R.downloadBlob(new Blob([R.svgToString(ex)], { type: 'image/svg+xml' }), `${plan.name || 'jurten-konstruktion'}.svg`);
+    toast('SVG exportiert');
   });
   $('#btn-print').addEventListener('click', () => window.print());
   $('#btn-undo').addEventListener('click', undo);
   $('#btn-redo').addEventListener('click', redo);
-  $('#btn-map').addEventListener('click', () => setMapMode(!mapMode));
-  $('#btn-select-area').addEventListener('click', () => {
-    selectArmed = true;
-    mapSel = null;
-    renderMapMode();
-    toast('Rechteck auf der Karte aufziehen');
-  });
-  $('#btn-apply-area').addEventListener('click', () => {
-    if (!mapSel) return;
-    const rect = MAP.selectionToPlanRect(mapSel, mapState.z, plan.gridSize, tileServer);
-    mutate(() => {
-      plan.width = rect.width;
-      plan.height = rect.height;
-      plan.map = rect.map;
-    });
-    setMapMode(false);
-    fitView();
-    toast(`Fläche übernommen: ${rect.width} m × ${rect.height} m – Karte liegt jetzt unter dem Plan`);
-  });
-  const serverSel = $('#tile-server');
-  for (const [key, s] of Object.entries(MAP.TILE_SERVERS)) {
-    const o = document.createElement('option');
-    o.value = key;
-    o.textContent = s.label;
-    serverSel.appendChild(o);
-  }
-  try {
-    const stored = localStorage.getItem(TILESERVER_KEY);
-    if (stored && MAP.TILE_SERVERS[stored]) tileServer = stored;
-  } catch { /* ignorieren */ }
-  serverSel.value = tileServer;
-  serverSel.addEventListener('change', () => {
-    tileServer = serverSel.value;
-    try { localStorage.setItem(TILESERVER_KEY, tileServer); } catch { /* ignorieren */ }
-    probeTiles();
-    if (mapMode) renderMapMode(); else renderAll();
-  });
-  $('#btn-clear-map').addEventListener('click', () => {
-    mutate(() => { plan.map = null; });
-    mapSel = null;
-    if (mapMode) renderMapMode();
-    toast('Hintergrundkarte entfernt');
-  });
-  $('#btn-zoom-in').addEventListener('click', () => {
-    if (mapMode) { mapState.z = M.clamp(mapState.z + 1, MAP.MIN_ZOOM, MAP.MAX_ZOOM); renderMapMode(); }
-    else zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1.25);
-  });
-  $('#btn-zoom-out').addEventListener('click', () => {
-    if (mapMode) { mapState.z = M.clamp(mapState.z - 1, MAP.MIN_ZOOM, MAP.MAX_ZOOM); renderMapMode(); }
-    else zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / 1.25);
-  });
-  $('#btn-zoom-fit').addEventListener('click', () => {
-    if (mapMode) {
-      if (plan.map) { mapState.lat = plan.map.lat; mapState.lon = plan.map.lon; mapState.z = plan.map.z; }
-      renderMapMode();
-    } else fitView();
-  });
+  $('#btn-zoom-in').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1.25));
+  $('#btn-zoom-out').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / 1.25));
+  $('#btn-zoom-fit').addEventListener('click', fitView);
   $('#chk-grid').addEventListener('change', (e) => mutate(() => { plan.showGrid = e.target.checked; }));
   $('#chk-legend').addEventListener('change', (e) => mutate(() => { plan.overlays.legend = e.target.checked; }));
   $('#chk-compass').addEventListener('change', (e) => mutate(() => { plan.overlays.compass = e.target.checked; }));
@@ -933,7 +674,7 @@ function renderPlansDialog() {
   const names = Object.keys(plans);
   if (!names.length) {
     const li = document.createElement('li');
-    li.textContent = 'Noch keine Pläne gespeichert.';
+    li.textContent = 'Noch keine Konstruktionen gespeichert.';
     ul.appendChild(li);
   }
   for (const name of names) {
@@ -982,7 +723,7 @@ function init() {
   } catch { /* Autosave beschädigt */ }
   if (!loaded) loadPlan(M.createPlan());
   fitView();
-  toast('Tipp: „Beispiel“ lädt ein fertiges Zeltlager – „🗺 Karte“ wählt die Fläche auf OpenStreetMap aus');
+  toast('Tipp: „Beispiel“ lädt eine fertige Jurtenburg – Jurten rasten an anderen Jurten ein');
 }
 
 init();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dodekagon – Aufbaupläne für Pfadfinderveranstaltungen</title>
+<title>Dodekagon – Jurtenbau & Jurtenburgen planen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,3 29,27 3,27' fill='%232f5d3a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,21 +18,13 @@
     <button type="button" id="btn-plans" title="Pläne im Browser verwalten">Pläne…</button>
   </div>
   <div class="group">
-    <button type="button" id="btn-png" title="Als PNG exportieren (ohne Hintergrundkarte)">PNG</button>
-    <button type="button" id="btn-svg" title="Als SVG exportieren (ohne Hintergrundkarte)">SVG</button>
-    <button type="button" id="btn-print" title="Drucken / als PDF speichern (mit Hintergrundkarte)">Drucken</button>
+    <button type="button" id="btn-png" title="Als PNG exportieren">PNG</button>
+    <button type="button" id="btn-svg" title="Als SVG exportieren">SVG</button>
+    <button type="button" id="btn-print" title="Drucken / als PDF speichern (A4, seitenfüllend)">Drucken</button>
   </div>
   <div class="group">
     <button type="button" id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
     <button type="button" id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
-  </div>
-  <div class="group">
-    <span>Karte:</span>
-    <button type="button" id="btn-map" title="Hintergrundkarte (OpenStreetMap) – Fläche auswählen/orientieren">🗺 Hintergrundkarte</button>
-    <button type="button" id="btn-select-area" title="Rechteck auf der Karte aufziehen" hidden>Fläche wählen</button>
-    <button type="button" id="btn-apply-area" title="Ausgewählte Fläche als Planfläche übernehmen" hidden>Übernehmen</button>
-    <button type="button" id="btn-clear-map" title="Hintergrundkarte entfernen" hidden>Karte entfernen</button>
-    <select id="tile-server" title="Kachelserver wählen (hilft, wenn ein Server blockiert ist)"></select>
   </div>
   <div class="group">
     <label><input type="checkbox" id="chk-grid" checked> Raster</label>
@@ -43,7 +35,7 @@
   </div>
   <div class="group">
     <label>Raster <input type="number" id="grid-size" min="0.5" max="50" step="0.5" value="5"> m</label>
-    <label>Plan <input type="number" id="plan-w" min="20" max="4000" step="5" value="200"> × <input type="number" id="plan-h" min="20" max="4000" step="5" value="140"> m</label>
+    <label>Fläche <input type="number" id="plan-w" min="20" max="4000" step="5" value="120"> × <input type="number" id="plan-h" min="20" max="4000" step="5" value="80"> m</label>
   </div>
   <div class="group">
     <button type="button" id="btn-zoom-out" title="Verkleinern">−</button>
@@ -60,7 +52,7 @@
   </div>
   <aside id="sidebar">
     <section>
-      <h2>Plan</h2>
+      <h2>Konstruktion</h2>
       <div class="field"><label for="meta-title">Titel</label><input id="meta-title" type="text"></div>
       <div class="field"><label for="meta-event">Veranstaltung</label><input id="meta-event" type="text"></div>
       <div class="field"><label for="meta-date">Datum</label><input id="meta-date" type="text"></div>
@@ -84,7 +76,7 @@
       </div>
     </section>
     <section>
-      <h2>Übersicht</h2>
+      <h2>Stangenliste & Übersicht</h2>
       <div id="overview"></div>
     </section>
     <section>

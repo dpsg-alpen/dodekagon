@@ -76,10 +76,6 @@ body {
   min-height: 0;
 }
 
-body.map-mode #main { display: block; }
-body.map-mode #palette, body.map-mode #sidebar { display: none; }
-body.map-mode #canvas-wrap { height: 100%; }
-
 #palette {
   overflow-y: auto;
   background: #f0eee6;
