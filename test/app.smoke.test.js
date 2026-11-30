@@ -147,9 +147,28 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   svg.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 500, clientY: 400 }));
   assert.ok(document.querySelector('#status-sel').textContent.includes('ausgewählt'), 'Mehrfachauswahl meldet nicht in Statusleiste');
 
-  const fang = document.querySelector('#chk-fang');
-  assert.ok(fang.checked, 'Fang-Checkbox fehlt/default aus');
-  fang.checked = false;
-  fang.dispatchEvent(new window.Event('change'));
+  const modeFang = document.querySelector('#mode-fang');
+  assert.ok(modeFang.classList.contains('on'), 'FANG-Statusbutton fehlt/default an');
+  modeFang.click();
+  assert.ok(!modeFang.classList.contains('on'), 'FANG toggelt nicht aus');
   assert.ok(document.querySelector('#status-sel').textContent.includes('Fang: aus'), 'Fang-Status fehlt');
+  modeFang.click();
+
+  const modeRaster = document.querySelector('#mode-raster');
+  assert.ok(modeRaster.classList.contains('on'), 'RASTER-Button fehlt');
+  modeRaster.click();
+  assert.ok(!modeRaster.classList.contains('on'), 'RASTER toggelt nicht');
+  modeRaster.click();
+
+  assert.ok(document.querySelectorAll('#menubar .menu').length >= 5, 'Menüleiste fehlt');
+  assert.ok(document.querySelector('#ruler-x-svg').childNodes.length > 0, 'Lineal X rendert keine Striche');
+  assert.ok(document.querySelector('#ruler-y-svg').childNodes.length > 0, 'Lineal Y rendert keine Striche');
+
+  const ansichtMenu = [...document.querySelectorAll('#menubar .menu')].find((m) => m.textContent.includes('Ansicht'));
+  const seiteBtn = [...ansichtMenu.querySelectorAll('button')].find((b) => b.dataset.cmd === 'ansicht seite');
+  seiteBtn.click();
+  assert.ok(svg.textContent.includes('Seitenansicht'), 'Menü ansicht seite rendert nicht');
+  const grundrissBtn = [...ansichtMenu.querySelectorAll('button')].find((b) => b.dataset.cmd === 'ansicht grundriss');
+  grundrissBtn.click();
+  assert.ok(svg.querySelector('#world'), 'Menü ansicht grundriss stellt nicht zurück');
 });

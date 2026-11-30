@@ -123,9 +123,12 @@ Dazu **CAD-typisch**:
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.
 - **Speichern/Laden:** als JSON (Speichern/Öffnen, Strg+S) oder benannt im Browser (Pläne…,
   localStorage); Autosave des aktuellen Stands.
-- **Export:** PNG und SVG (Vektor) sowie Drucken → PDF. Beim Druck wird die Konstruktion
-  automatisch auf eine A4-Seite (quer/hoch je nach Format) eingepasst –
-  Maßstab und Titelblock sitzen am Seitenrand.
+- **Export:** **Druckfertige PDF nach DIN** (Button „PDF (DIN A4)“ oder Befehl `pdf`):
+  DIN EN ISO 5457 Blattrahmen (A4 quer/hoch je nach Planformat, linke Bindekante 20 mm,
+  Zentrierungsmarken), DIN EN ISO 7200 Titelblock (Titel, Datei, Maßstab 1:X aus
+  Standardreihe, Datum, Gezeichnet, Blatt 1/1, Format), Standard-Maßstab, Raster, Jurten
+  mit Verbindungen/Bemaßung – clientseitig ohne Bibliothek generiert (`js/pdf.js`).
+  Zusätzlich „Drucken“ (Browser-PDF, A4-seitenfüllend).
 - **Beispiele/Vorlagen:** „Beispiel“ lädt `examples/beispiel-jurtenburg.json` (Jurtenburg aus
   5 Jurten + Superjurte + Gigajurte mit Verbindungen), Befehl `beispiel dreier` lädt
   `examples/dreier-jurte.json` (Dreier-Jurte nach Wiki).
@@ -167,8 +170,8 @@ podman run --rm -p 127.0.0.1:8000:8000 dodekagon
 - `js/symbols.js` – Jurten-Familie (n-Eck-Generator) + Annotationen (DOM-frei, getestet)
 - `js/model.js` – Konstruktionsmodell, Jurten-Snap (Seite/Ecke), Verbindungen, Stangenliste,
   Serialisierung, Undo-History (DOM-frei, getestet)
-- `js/render.js` – SVG-Rendering, Verbindungslinien, Maßstab/ A4-Druck-Ansicht,
-  PNG/SVG-Export
+- `js/render.js` – SVG-Rendering (DOM + reine Spec-Funktionen), Verbindungslinien, Maßstab, Druck-Ansicht
+- `js/pdf.js` – PDF-Generator (DIN A4 Blattrahmen + Titelblock, Spec→PDF-Content-Stream) – ohne externe Bibliothek
 - `js/app.js` – UI, Pointer-Interaktion, Snap beim Platzieren/Verschieben
 - Konstruktionen sind JSON-Dateien (`examples/beispiel-jurtenburg.json`).
 

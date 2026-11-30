@@ -12,11 +12,12 @@ function mockActions() {
     calls,
     actions: {
       place: rec('place'), neu: rec('neu'), beispiel: rec('beispiel'), speichern: rec('speichern'),
-      oeffnen: rec('oeffnen'), png: rec('png'), svg: rec('svg'), drucken: rec('drucken'),
+      oeffnen: rec('oeffnen'), pdf: rec('pdf'), drucken: rec('drucken'),
       zoomPct: rec('zoomPct'), zoomFit: rec('zoomFit'), ansicht: rec('ansicht'), ebene: rec('ebene'),
       messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
       loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
       stangenlisteCopy: rec('stangenlisteCopy'),
+      wiki: rec('wiki'),
     },
   };
 }
@@ -55,6 +56,14 @@ test('ansicht/ebene/zoom parsen Argumente', () => {
   ]);
 });
 
+test('pdf-Befehl, png/svg sind entfernt', () => {
+  const { calls, actions } = mockActions();
+  execCommand('pdf', actions);
+  assert.deepEqual(calls, [['pdf']]);
+  assert.equal(execCommand('png', actions).ok, false);
+  assert.equal(execCommand('svg', actions).ok, false);
+});
+
 test('ungueltige Befehle melden Fehler', () => {
   const { calls, actions } = mockActions();
   assert.equal(execCommand('bla', actions).ok, false);
@@ -63,6 +72,12 @@ test('ungueltige Befehle melden Fehler', () => {
   assert.equal(execCommand('zoom abc', actions).ok, false);
   assert.equal(execCommand('', actions), null);
   assert.equal(calls.length, 0);
+});
+
+test('wiki-Befehl öffnet das Jurtenland-Wiki', () => {
+  const { calls, actions } = mockActions();
+  execCommand('wiki', actions);
+  assert.deepEqual(calls, [['wiki']]);
 });
 
 test('stangenliste kopieren ruft Copy-Action', () => {

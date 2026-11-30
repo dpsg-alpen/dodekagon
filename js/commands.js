@@ -6,9 +6,8 @@ export const COMMANDS = [
   { name: 'beispiel', args: '[dreier]', desc: 'Beispiel laden: Jurtenburg oder Dreier-Jurte' },
   { name: 'speichern', aliases: ['save'], desc: 'Als JSON speichern (Strg+S)' },
   { name: 'oeffnen', aliases: ['open', 'laden'], desc: 'JSON-Datei öffnen' },
-  { name: 'png', desc: 'PNG exportieren' },
-  { name: 'svg', desc: 'SVG exportieren' },
-  { name: 'drucken', aliases: ['pdf'], desc: 'Drucken / PDF (A4)' },
+  { name: 'pdf', desc: 'Druckfertige PDF nach DIN exportieren (A4, Blattrahmen + Titelblock)' },
+  { name: 'drucken', desc: 'Drucken (Browser-PDF)' },
   { name: 'zoom', args: '<%>|anpassen', desc: 'Zoom setzen oder anpassen' },
   { name: 'ansicht', args: 'grundriss|seite|explosion', desc: 'Ansicht wechseln' },
   { name: 'ebene', args: '<planen|verbindungen|dim|labels> an|aus', desc: 'Ebene schalten' },
@@ -19,6 +18,7 @@ export const COMMANDS = [
   { name: 'duplizieren', aliases: ['dup'], desc: 'Ausgewähltes duplizieren (Strg+D)' },
   { name: 'undo', aliases: ['zurueck'], desc: 'Rückgängig (Strg+Z)' },
   { name: 'redo', aliases: ['wiederholen'], desc: 'Wiederholen (Strg+Y)' },
+  { name: 'wiki', desc: 'Jurtenland-Wiki im Browser öffnen' },
 ];
 
 const EBENEN = { planen: 'planes', verbindungen: 'connections', dim: 'dims', bemaßung: 'dims', labels: 'labels', beschriftungen: 'labels' };
@@ -40,9 +40,8 @@ export function execCommand(line, actions) {
     case 'beispiel': return actions.beispiel(arg);
     case 'speichern': case 'save': return actions.speichern();
     case 'oeffnen': case 'open': case 'laden': return actions.oeffnen();
-    case 'png': return actions.png();
-    case 'svg': return actions.svg();
-    case 'drucken': case 'pdf': return actions.drucken();
+    case 'pdf': return actions.pdf();
+    case 'drucken': return actions.drucken();
     case 'zoom': {
       if (arg === 'anpassen' || arg === 'fit') return actions.zoomFit();
       const pct = parseFloat(String(arg).replace('%', ''));
@@ -67,6 +66,7 @@ export function execCommand(line, actions) {
     case 'duplizieren': case 'dup': return actions.duplizieren();
     case 'undo': case 'zurueck': return actions.undo();
     case 'redo': case 'wiederholen': return actions.redo();
+    case 'wiki': return actions.wiki();
     default:
       return say(false, `Unbekannter Befehl „${cmd}“ – „hilfe“ zeigt alle Befehle`);
   }

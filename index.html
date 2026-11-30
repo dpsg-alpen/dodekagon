@@ -10,6 +10,40 @@
 <body>
 <header id="toolbar">
   <span id="app-title">⛺ DODEKAGON · CAD</span>
+  <nav id="menubar">
+    <details class="menu"><summary>Datei</summary><div class="menu-items">
+      <button data-cmd="neu">Neu</button>
+      <button data-cmd="beispiel">Beispiel: Jurtenburg</button>
+      <button data-cmd="beispiel dreier">Beispiel: Dreier-Jurte</button>
+      <button data-cmd="oeffnen">Öffnen…</button>
+      <button data-cmd="speichern">Speichern (Strg+S)</button>
+      <button data-cmd="pdf">Export PDF (DIN A4)</button>
+      <button data-cmd="drucken">Drucken (Browser)</button>
+    </div></details>
+    <details class="menu"><summary>Bearbeiten</summary><div class="menu-items">
+      <button data-cmd="undo">Rückgängig (Strg+Z)</button>
+      <button data-cmd="redo">Wiederholen (Strg+Y)</button>
+      <button data-cmd="duplizieren">Duplizieren (Strg+D)</button>
+      <button data-cmd="loeschen">Löschen (Entf)</button>
+    </div></details>
+    <details class="menu"><summary>Ansicht</summary><div class="menu-items">
+      <button data-cmd="ansicht grundriss">Grundriss</button>
+      <button data-cmd="ansicht seite">Seitenansicht</button>
+      <button data-cmd="ansicht explosion">Stückliste (Explosionszeichnung)</button>
+      <button data-cmd="zoom anpassen">Anpassen</button>
+      <button data-cmd="zoom 100">Zoom 100 %</button>
+    </div></details>
+    <details class="menu"><summary>Werkzeuge</summary><div class="menu-items">
+      <button data-cmd="messen">Messen</button>
+      <button data-cmd="info">Info zur Auswahl</button>
+      <button data-cmd="stangenliste">Stückliste anzeigen</button>
+      <button data-cmd="stangenliste kopieren">Stückliste kopieren</button>
+    </div></details>
+    <details class="menu"><summary>Hilfe</summary><div class="menu-items">
+      <button data-cmd="hilfe">Befehlsübersicht</button>
+      <button data-cmd="wiki">Jurtenland-Wiki öffnen</button>
+    </div></details>
+  </nav>
   <div class="group">
     <button type="button" id="btn-new" title="Neuen Plan erstellen">Neu</button>
     <button type="button" id="btn-example" title="Beispiel-Zeltlager laden">Beispiel</button>
@@ -18,16 +52,14 @@
     <button type="button" id="btn-plans" title="Pläne im Browser verwalten">Pläne…</button>
   </div>
   <div class="group">
-    <button type="button" id="btn-png" title="Als PNG exportieren">PNG</button>
-    <button type="button" id="btn-svg" title="Als SVG exportieren">SVG</button>
-    <button type="button" id="btn-print" title="Drucken / als PDF speichern (A4, seitenfüllend)">Drucken</button>
+    <button type="button" id="btn-pdf" title="Druckfertige PDF nach DIN (A4, Blattrahmen + Titelblock) exportieren">PDF (DIN A4)</button>
+    <button type="button" id="btn-print" title="Drucken / Browser-PDF (A4, seitenfüllend)">Drucken</button>
   </div>
   <div class="group">
     <button type="button" id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
     <button type="button" id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
   </div>
   <div class="group">
-    <label><input type="checkbox" id="chk-grid" checked> Raster</label>
     <label><input type="checkbox" id="chk-scalebar" checked> Maßstab</label>
     <label><input type="checkbox" id="chk-title" checked> Titel</label>
   </div>
@@ -54,7 +86,12 @@
   <aside id="palette"></aside>
   <div id="canvas-wrap">
     <svg id="canvas" tabindex="0"></svg>
+    <div id="ruler-x"><svg id="ruler-x-svg"></svg></div>
+    <div id="ruler-y"><svg id="ruler-y-svg"></svg></div>
     <div id="statusbar">
+      <button id="mode-raster" class="mode on" title="Raster an/aus">RASTER</button>
+      <button id="mode-fang" class="mode on" title="Objektfang (Jurten-Snap) an/aus">FANG</button>
+      <button id="mode-ortho" class="mode" title="Ortho: nur achsenparallel verschieben">ORTHO</button>
       <span id="status-pos"></span><span id="status-sel"></span>
       <input id="cmdline" type="text" placeholder="Befehl … ( „/“ fokussiert, „hilfe“ listet Befehle )" autocomplete="off" spellcheck="false">
       <span class="hint">Einheit: Meter · Strg+Z/Y · Esc = Abbruch</span>

@@ -2,6 +2,7 @@ import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from 
 import { isPlaneType } from './model.js';
 import { fmt } from './spec.js';
 import { execCommand } from './commands.js';
+import { buildPlanPdf } from './pdf.js';
 import * as M from './model.js';
 import * as R from './render.js';
 
@@ -22,6 +23,7 @@ let measureMode = false;
 let measurePts = [];
 let measureLine = null;
 let fangOn = true;
+let orthoOn = false;
 let spaceDown = false;
 let mouseScreen = null;
 const history = new M.History();
@@ -120,6 +122,7 @@ function renderAll() {
     drawMeasure();
     drawSelRect();
     drawCrosshair();
+    renderRulers();
     $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
   } else {
     const sel = selectionId ? M.getElement(plan, selectionId) : null;
@@ -264,6 +267,53 @@ function drawMeasure() {
   g.appendChild(R.hSvg(R.h('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y })));
   g.appendChild(R.hSvg(R.h('text', { x: (a.x + b.x) / 2 + 6, y: (a.y + b.y) / 2 - 6 }, [`${fmt(measureLine.dist, 2)} m`])));
   svg.appendChild(g);
+}
+
+function renderRulers() {
+  const rx = $('#ruler-x-svg');
+  const ry = $('#ruler-y-svg');
+  if (!rx || !ry) return;
+  rx.replaceChildren();
+  ry.replaceChildren();
+  if (viewMode !== 'plan' || plan.showGrid === false || plan.gridSize <= 0) return;
+  const wrap = $('#canvas-wrap');
+  const W = wrap.clientWidth || 900;
+  const H = wrap.clientHeight || 600;
+  rx.setAttribute('width', W);
+  rx.setAttribute('height', 16);
+  ry.setAttribute('width', 16);
+  ry.setAttribute('height', H);
+  const NS = R.SVGNS;
+  const mk = (parent, tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [a, b] of Object.entries(attrs)) e.setAttribute(a, String(b));
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+  const k = view.scale * view.zoom;
+  const g = plan.gridSize;
+  const xStart = Math.ceil(-view.tx / k / g) * g;
+  for (let x = xStart; ; x += g) {
+    const px = view.tx + x * k;
+    if (px > W) break;
+    if (px < -1) continue;
+    const major = Math.round(x / g) % 5 === 0;
+    mk(rx, 'line', { x1: px, y1: major ? 3 : 9, x2: px, y2: 16, stroke: '#8a8f98', 'stroke-width': 1 });
+    if (major) mk(rx, 'text', { x: px + 2, y: 10, 'font-size': 8, fill: '#8a8f98', 'font-family': 'ui-monospace, monospace' }, String(Math.round(x)));
+  }
+  const yStart = Math.ceil(-view.ty / k / g) * g;
+  for (let y = yStart; ; y += g) {
+    const py = view.ty + y * k;
+    if (py > H) break;
+    if (py < -1) continue;
+    const major = Math.round(y / g) % 5 === 0;
+    mk(ry, 'line', { x1: major ? 3 : 9, y1: py, x2: 16, y2: py, stroke: '#8a8f98', 'stroke-width': 1 });
+    if (major) {
+      const t = mk(ry, 'text', { x: 1, y: py - 2, 'font-size': 8, fill: '#8a8f98', 'font-family': 'ui-monospace, monospace' }, String(Math.round(y)));
+      t.setAttribute('transform', `rotate(-90 8 ${py})`);
+    }
+  }
 }
 
 function drawCrosshair() {
@@ -465,7 +515,6 @@ function syncToolbar() {
   setIfNotActive('#grid-size', plan.gridSize);
   setIfNotActive('#plan-w', plan.width);
   setIfNotActive('#plan-h', plan.height);
-  $('#chk-grid').checked = plan.showGrid !== false;
   $('#chk-scalebar').checked = plan.overlays.scaleBar !== false;
   $('#chk-title').checked = plan.overlays.title !== false;
   $('#chk-layer-planen').checked = plan.layers.planes !== false;
@@ -473,7 +522,17 @@ function syncToolbar() {
   $('#chk-layer-bemassung').checked = plan.layers.dims !== false;
   $('#chk-layer-label').checked = plan.layers.labels !== false;
   $('#view-mode').value = viewMode;
-  document.title = `${plan.name} – Dodekagon`;
+  syncModeButtons();
+  document.title = `${plan.name} – Dodekagon CAD`;
+}
+
+function syncModeButtons() {
+  const mr = $('#mode-raster');
+  const mf = $('#mode-fang');
+  const mo = $('#mode-ortho');
+  if (mr) mr.classList.toggle('on', plan.showGrid !== false);
+  if (mf) mf.classList.toggle('on', fangOn);
+  if (mo) mo.classList.toggle('on', orthoOn);
 }
 
 function fitView() {
@@ -594,7 +653,7 @@ svg.addEventListener('pointermove', (e) => {
   if (drag.mode === 'move') {
     let dx = wpt.x - drag.startW.x;
     let dy = wpt.y - drag.startW.y;
-    if (e.shiftKey) {
+    if (e.shiftKey || orthoOn) {
       if (Math.abs(dx) > Math.abs(dy)) dy = 0;
       else dx = 0;
     }
@@ -843,21 +902,14 @@ function bindToolbar() {
     renderPlansDialog();
     toast(`„${name}“ im Browser gespeichert`);
   });
-  $('#btn-png').addEventListener('click', async () => {
+  $('#btn-pdf').addEventListener('click', () => {
     try {
-      const S = M.clamp(3200 / plan.width, 4, 30);
-      const ex = R.buildExportSvg(plan, S);
-      await R.exportPng(ex, `${plan.name || 'jurten-konstruktion'}.png`);
-      toast('PNG exportiert');
+      const bytes = buildPlanPdf(plan, { selectionId, layers: plan.layers });
+      R.downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${plan.name || 'jurten-konstruktion'}.pdf`);
+      toast('Druckfertige PDF (DIN A4) exportiert');
     } catch (err) {
-      toast(`PNG-Export fehlgeschlagen: ${err.message}`);
+      toast(`PDF-Export fehlgeschlagen: ${err.message}`);
     }
-  });
-  $('#btn-svg').addEventListener('click', () => {
-    const S = M.clamp(1600 / plan.width, 3, 16);
-    const ex = R.buildExportSvg(plan, S);
-    R.downloadBlob(new Blob([R.svgToString(ex)], { type: 'image/svg+xml' }), `${plan.name || 'jurten-konstruktion'}.svg`);
-    toast('SVG exportiert');
   });
   $('#btn-print').addEventListener('click', () => window.print());
   $('#btn-measure').addEventListener('click', () => toggleMeasure());
@@ -866,7 +918,6 @@ function bindToolbar() {
   $('#btn-zoom-in').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1.25));
   $('#btn-zoom-out').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / 1.25));
   $('#btn-zoom-fit').addEventListener('click', fitView);
-  $('#chk-grid').addEventListener('change', (e) => mutate(() => { plan.showGrid = e.target.checked; }));
   $('#chk-scalebar').addEventListener('change', (e) => mutate(() => { plan.overlays.scaleBar = e.target.checked; }));
   $('#chk-title').addEventListener('change', (e) => mutate(() => { plan.overlays.title = e.target.checked; }));
   $('#view-mode').addEventListener('change', (e) => {
@@ -971,10 +1022,28 @@ function bindToolbar() {
       selectionId = null;
     });
   });
-  $('#chk-fang').addEventListener('change', (e) => {
-    fangOn = e.target.checked;
+  $('#mode-raster').addEventListener('click', () => {
+    mutate(() => { plan.showGrid = plan.showGrid === false; });
+    syncModeButtons();
+  });
+  $('#mode-fang').addEventListener('click', () => {
+    fangOn = !fangOn;
+    syncModeButtons();
     toast(`Objektfang (Jurten-Snap): ${fangOn ? 'an' : 'aus'}`);
     updateStatus();
+  });
+  $('#mode-ortho').addEventListener('click', () => {
+    orthoOn = !orthoOn;
+    syncModeButtons();
+    toast(`Ortho: ${orthoOn ? 'an (nur achsenparallel)' : 'aus'}`);
+  });
+  $('#menubar').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-cmd]');
+    if (!b) return;
+    const menu = b.closest('details.menu');
+    if (menu) menu.removeAttribute('open');
+    const r = execCommand(b.dataset.cmd, commandActions());
+    if (r) toast(r.message);
   });
 }
 
@@ -1059,8 +1128,7 @@ function commandActions() {
     beispiel: (arg) => loadExample(arg),
     speichern: () => { saveJson(); return { ok: true, message: 'Als JSON gespeichert' }; },
     oeffnen: () => { $('#file-input').click(); return { ok: true, message: 'Datei-Dialog geöffnet' }; },
-    png: () => { $('#btn-png').click(); return { ok: true, message: 'PNG-Export gestartet' }; },
-    svg: () => { $('#btn-svg').click(); return { ok: true, message: 'SVG-Export gestartet' }; },
+    pdf: () => { $('#btn-pdf').click(); return { ok: true, message: 'PDF-Export (DIN A4) gestartet' }; },
     drucken: () => { window.print(); return { ok: true, message: 'Druckdialog geöffnet' }; },
     zoomPct: (pct) => {
       view.zoom = M.clamp(pct / 100, 0.15, 6);
@@ -1117,6 +1185,10 @@ function commandActions() {
     },
     undo: () => { undo(); return { ok: true, message: 'Rückgängig' }; },
     redo: () => { redo(); return { ok: true, message: 'Wiederholen' }; },
+    wiki: () => {
+      window.open('https://wiki.jurtenland.eu/wiki/Hauptseite', '_blank', 'noopener');
+      return { ok: true, message: 'Jurtenland-Wiki geöffnet' };
+    },
   };
 }
 

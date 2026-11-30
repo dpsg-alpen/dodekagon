@@ -40,7 +40,7 @@ export function renderInto(svg, plan, view, W, H, opts = {}) {
   }
   const planes = layers.planes === false ? [] : plan.elements.filter((e) => isPlaneType(e.type));
   const others = plan.elements.filter((e) => !isPlaneType(e.type));
-  for (const el of [...planes, ...others]) world.appendChild(renderElement(el, plan, k, view, opts));
+  for (const el of [...planes, ...others]) world.appendChild(hSvg(renderElement(el, plan, k, view, opts)));
   if (layers.dims !== false && opts.selectionId) {
     const sel = plan.elements.find((e) => e.id === opts.selectionId);
     if (sel && isJurteType(sel.type)) {
@@ -211,11 +211,11 @@ function renderPlanArea(plan) {
   return hSvg(h('g', { id: 'plan-area' }, kids));
 }
 
-function renderElement(el, plan, k, view, opts = {}) {
+export function renderElement(el, plan, k, view, opts = {}) {
   const showLabels = !opts.layers || opts.layers.labels !== false;
   if (isPlaneType(el.type)) {
     const parent = el.jurteId ? plan.elements.find((j) => j.id === el.jurteId && isJurteType(j.type)) : null;
-    if (!parent) return hSvg(h('g', { class: 'element plane-orphan', 'data-el-id': el.id }));
+    if (!parent) return h('g', { class: 'element plane-orphan', 'data-el-id': el.id });
     const g = h('g', { class: 'element', 'data-el-id': el.id });
     let cx = parent.x;
     let cy = parent.y;
@@ -241,7 +241,7 @@ function renderElement(el, plan, k, view, opts = {}) {
         'font-size': tp * 0.9, 'font-family': 'sans-serif', fill: '#c9c2b4',
       }, [el.label]));
     }
-    return hSvg(g);
+    return g;
   }
   const sym = SYMBOLS[el.type];
   const outer = h('g', { class: 'element', 'data-el-id': el.id, transform: `translate(${el.x} ${el.y})` });
@@ -261,7 +261,7 @@ function renderElement(el, plan, k, view, opts = {}) {
       fill: '#d6d9de',
     }, [el.label]));
   }
-  return hSvg(outer);
+  return outer;
 }
 
 function scaleBarNode(x, y, k, tp) {
@@ -333,51 +333,10 @@ export function printView(plan, baseScale = 14) {
   };
 }
 
-export function buildExportSvg(plan, pxPerM = 12) {
-  const margin = Math.max(30, pxPerM * 3);
-  const W = Math.round(plan.width * pxPerM + margin * 2);
-  const H = Math.round(plan.height * pxPerM + margin * 2);
-  const svg = document.createElementNS(SVGNS, 'svg');
-  svg.setAttribute('xmlns', SVGNS);
-  svg.setAttribute('width', W);
-  svg.setAttribute('height', H);
-  const view = { scale: pxPerM, zoom: 1, tx: margin, ty: margin, textPx: Math.max(11, pxPerM * 1.7) };
-  renderInto(svg, plan, view, W, H);
-  return svg;
-}
-
-export function svgToString(svg) {
-  return new XMLSerializer().serializeToString(svg);
-}
-
 export function downloadBlob(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-
-export async function exportPng(svgEl, filename, ratio = 2) {
-  const str = svgToString(svgEl);
-  const url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
-  try {
-    const img = new Image();
-    await new Promise((res, rej) => {
-      img.onload = res;
-      img.onerror = () => rej(new Error('SVG konnte nicht gerendert werden'));
-      img.src = url;
-    });
-    const W = Number(svgEl.getAttribute('width'));
-    const H = Number(svgEl.getAttribute('height'));
-    const canvas = document.createElement('canvas');
-    canvas.width = W * ratio;
-    canvas.height = H * ratio;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-    if (blob) downloadBlob(blob, filename);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }

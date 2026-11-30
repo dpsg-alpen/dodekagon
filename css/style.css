@@ -44,6 +44,63 @@ body {
   letter-spacing: 0.03em;
 }
 
+#menubar { display: flex; gap: 2px; margin-right: 8px; }
+#menubar .menu { position: relative; }
+#menubar summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--text);
+  user-select: none;
+}
+#menubar summary::-webkit-details-marker { display: none; }
+#menubar summary:hover, #menubar .menu[open] summary { background: var(--accent-soft); color: var(--accent); }
+#menubar .menu-items {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  min-width: 210px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+#menubar .menu-items button {
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#menubar .menu-items button:hover { background: var(--accent-soft); color: var(--accent); }
+
+#ruler-x, #ruler-y { position: absolute; background: var(--chrome-2); pointer-events: none; z-index: 5; }
+#ruler-x { top: 0; left: 0; right: 0; height: 16px; border-bottom: 1px solid var(--line); overflow: hidden; }
+#ruler-y { top: 0; bottom: 0; left: 0; width: 16px; border-right: 1px solid var(--line); overflow: hidden; }
+#ruler-x svg, #ruler-y svg { display: block; }
+
+.mode {
+  font: 10px/1 ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mode.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
 #toolbar .group {
   display: flex;
   gap: 4px;
@@ -126,7 +183,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 2px 4px;
+  padding: 8px 2px 5px;
   background: var(--chrome);
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -134,6 +191,7 @@ body {
   font-size: 11px;
   color: var(--text);
 }
+.sym svg { width: 48px; height: 36px; }
 
 .sym:hover { border-color: var(--accent); background: var(--chrome-2); }
 .sym.active { outline: 2px solid var(--accent); background: var(--accent-soft); }
