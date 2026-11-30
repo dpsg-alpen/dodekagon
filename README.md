@@ -132,6 +132,13 @@ Dazu:
   `APP_VERSION` muss zu `"version"` in `package.json` passen (wird in `test/version.test.js` geprüft).
 - **Raster:** einstellbar in Metern (Standard 5 m); Zeichenfläche-Größe ebenfalls in Metern.
 - **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg).
+  Seitenansicht und Stückliste (Explosionszeichnung) werden maßstäblich in Pixeln gerechnet und per
+  SVG-`preserveAspectRatio` automatisch auf die verfügbare Zeichenfläche eingepasst.
+- **Responsive:** Palette und Seiten-Panel lassen sich über die Toolbar-Buttons „Palette“/„Panel"
+  ein-/ausblenden (Auswahl wird in localStorage gespeichert). Ab 1500 px/1250 px Fensterbreite werden
+  die Panels schmaler (Palette nur noch Icons); unter 1366 px ist das Panel standardmäßig zugeklappt
+  (z. B. MacBook Air), unter 820 px auch die Palette. Die Statusleiste blendet ihren Hint auf kleinen
+  Screens aus.
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.
 - **Speichern/Laden:** als JSON (Speichern/Öffnen, Strg+S) oder benannt im Browser (Pläne…,
   localStorage); Autosave des aktuellen Stands.

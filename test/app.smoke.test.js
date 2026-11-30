@@ -253,4 +253,28 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   cmdV.value = 'version';
   cmdV.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   assert.ok(document.querySelector('#toast').textContent.includes(sv.textContent.trim()), 'Befehl „version“ zeigt Version nicht an');
+
+  // Responsive: bei kleiner Fensterbreite (jsdom: 1024px) ist das Panel zugeklappt, Toggle schaltet um
+  assert.ok(document.body.classList.contains('sidebar-hidden'), 'Panel soll bei 1024px standardmaessig zugeklappt sein');
+  assert.ok(!document.body.classList.contains('palette-hidden'), 'Palette soll bei 1024px standardmaessig offen sein');
+  document.querySelector('#btn-sidebar').click();
+  assert.ok(!document.body.classList.contains('sidebar-hidden'), 'Panel-Toggle oeffnet das Panel nicht');
+  document.querySelector('#btn-sidebar').click();
+  assert.ok(document.body.classList.contains('sidebar-hidden'), 'Panel-Toggle klappt nicht wieder zu');
+
+  // Seitenansicht: viewBox in px, Schriftgroessen klein (nicht mehr „alles riesig“)
+  const vm = document.querySelector('#view-mode');
+  vm.value = 'side';
+  vm.dispatchEvent(new window.Event('change'));
+  const vbSide = svg.getAttribute('viewBox').split(' ').map(Number);
+  assert.ok(vbSide[2] >= 300 && vbSide[2] <= 4000 && vbSide[3] >= 200 && vbSide[3] <= 4000, `Seitenansicht viewBox ${vbSide[2]}x${vbSide[3]} px`);
+  const maxFs = Math.max(...[...svg.querySelectorAll('#special text')].map((t) => Number(t.getAttribute('font-size'))));
+  assert.ok(maxFs <= 20, `Seitenansicht: groesste Schrift ${maxFs} px`);
+  vm.value = 'exploded';
+  vm.dispatchEvent(new window.Event('change'));
+  const vbExpl = svg.getAttribute('viewBox').split(' ').map(Number);
+  assert.ok(vbExpl[2] >= 300 && vbExpl[2] <= 4000, `Explosion viewBox-Breite ${vbExpl[2]} px`);
+  vm.value = 'plan';
+  vm.dispatchEvent(new window.Event('change'));
+  assert.ok(svg.querySelector('#world'), 'Grundriss nach Sonderansichten nicht wieder da');
 });

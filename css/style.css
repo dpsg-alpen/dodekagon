@@ -150,11 +150,38 @@ body {
 #zoom-label { min-width: 44px; text-align: center; color: var(--muted); background: none; border: none; font: inherit; cursor: pointer; padding: 0 4px; border-radius: 4px; }
 #zoom-label:hover { color: var(--accent); background: var(--chrome-2); }
 
+:root { --pal-w: 232px; --side-w: 272px; }
+
 #main {
   flex: 1;
   display: grid;
-  grid-template-columns: 232px 1fr 272px;
+  grid-template-columns: var(--pal-w) 1fr var(--side-w);
   min-height: 0;
+}
+
+body.palette-hidden { --pal-w: 0px; }
+body.palette-hidden #palette { display: none; }
+body.sidebar-hidden { --side-w: 0px; }
+body.sidebar-hidden #sidebar { display: none; }
+
+#status-pos, #status-sel, #status-measure { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+@media (max-width: 1500px) {
+  :root { --pal-w: 204px; --side-w: 240px; }
+}
+
+@media (max-width: 1250px) {
+  :root { --pal-w: 150px; --side-w: 212px; }
+  .sym span { display: none; }
+  .sym { padding: 6px 2px 4px; }
+  .sym svg { width: 38px; height: 28px; }
+  #toolbar { padding: 4px 6px; gap: 4px; font-size: 12px; }
+  #toolbar .group { padding: 0 5px; gap: 3px; }
+  #toolbar button { padding: 3px 7px; font-size: 12px; white-space: nowrap; }
+  #toolbar label { font-size: 12px; }
+  #app-title { font-size: 13px; margin-right: 4px; }
+  #statusbar .hint { display: none; }
+  #cmdline { flex: 0 1 200px; }
 }
 
 #palette {

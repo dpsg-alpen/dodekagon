@@ -68,6 +68,27 @@ test('explodedSpec: eine Zeile pro Teil mit Maßangabe', () => {
   assert.ok(texts.some((t) => t.includes('12× Dachlatten')));
 });
 
+test('Sonderansichten: px-Skalierung – vernuenftige Groesse, keine Riesen-Texte/Striche', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  for (const s of [sideViewSpec(j, []), explodedSpec(j, p)]) {
+    assert.ok(s.W >= 300 && s.W <= 4000, `Spec-Breite ${s.W} px`);
+    assert.ok(s.H >= 200 && s.H <= 4000, `Spec-Hoehe ${s.H} px`);
+    const walk = (nodes) => {
+      for (const n of nodes) {
+        if (n.attrs && n.attrs['font-size'] !== undefined) {
+          assert.ok(Number(n.attrs['font-size']) <= 20, `font-size ${n.attrs['font-size']} zu gross`);
+        }
+        if (n.attrs && n.attrs['stroke-width'] !== undefined) {
+          assert.ok(Number(n.attrs['stroke-width']) <= 4, `stroke-width ${n.attrs['stroke-width']} zu dick`);
+        }
+        if (n.children) walk(n.children.filter((c) => typeof c !== 'string'));
+      }
+    };
+    walk(s.nodes);
+  }
+});
+
 test('dimsSpec: Ø und Seitenlänge als Bemaßung', () => {
   const p = createPlan({ width: 300, height: 300 });
   const j = addElement(p, 'gigajurte', { x: 50, y: 50 });

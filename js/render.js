@@ -83,66 +83,81 @@ export function dimsSpec(el, k) {
   return nodes;
 }
 
-function dimLineH(x1, y1, x2, label, fs) {
+function dimLineH(x1, y1, x2, label, fs, sw = 0.15) {
+  const t = Math.max(fs * 0.45, 3);
+  const dy = Math.max(fs * 1.25, 8);
   return [
-    h('line', { x1, y1, x2, y2: y1, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('line', { x1, y1: y1 - 0.7, x2: x1, y2: y1 + 0.7, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('line', { x1: x2, y1: y1 - 0.7, x2, y2: y1 + 0.7, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('text', { x: (x1 + x2) / 2, y: y1 + 1.6, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff' }, [label]),
+    h('line', { x1, y1, x2, y2: y1, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('line', { x1, y1: y1 - t, x2: x1, y2: y1 + t, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('line', { x1: x2, y1: y1 - t, x2, y2: y1 + t, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('text', { x: (x1 + x2) / 2, y: y1 + dy, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff' }, [label]),
   ];
 }
 
-function dimLineV(x, y1, y2, label, fs) {
+function dimLineV(x, y1, y2, label, fs, sw = 0.15) {
+  const t = Math.max(fs * 0.45, 3);
+  const dx = Math.max(fs * 0.8, 6);
   return [
-    h('line', { x1: x, y1, x2: x, y2, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('line', { x1: x - 0.7, y1, x2: x + 0.7, y2: y1, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('line', { x1: x - 0.7, y1: y2, x2: x + 0.7, y2, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
-    h('text', { x: x - 1, y: (y1 + y2) / 2, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff', transform: `rotate(-90 ${x - 1} ${(y1 + y2) / 2})` }, [label]),
+    h('line', { x1: x, y1, x2: x, y2, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('line', { x1: x - t, y1, x2: x + t, y2: y1, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('line', { x1: x - t, y1: y2, x2: x + t, y2, stroke: '#5eb1ff', 'stroke-width': sw }),
+    h('text', { x: x - dx, y: (y1 + y2) / 2, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff', transform: `rotate(-90 ${x - dx} ${(y1 + y2) / 2})` }, [label]),
   ];
 }
 
+// Sonderansichten (Seitenansicht/Explosion) werden in Pixeln gerechnet (S = px pro Meter),
+// damit Geometrie und Text vernuenftige Proportionen haben; das SVG skaliert per
+// preserveAspectRatio automatisch auf die verfuegbare Zeichenflaeche.
 export function sideViewSpec(el, planes = []) {
+  const S = 60; // px pro Meter
   const d = Math.min(el.w, el.h);
-  const r = d / 2;
+  const r = (d / 2) * S;
   const spec = jurteSpec(el.type);
-  const wall = wallHeight(el);
-  const delta = (spec.delta * d) / spec.d;
-  const hgt = jurteHeight(el.type, d);
-  const W = d + 9;
-  const H = hgt + 6;
-  const groundY = H - 2.5;
+  const wallM = wallHeight(el);
+  const deltaM = (spec.delta * d) / spec.d;
+  const hgtM = jurteHeight(el.type, d);
+  const wall = wallM * S;
+  const hgt = hgtM * S;
+  const padX = 130;
+  const padT = 64;
+  const padB = 76;
+  const W = Math.round(d * S + 2 * padX);
+  const H = Math.round(hgt + padT + padB);
+  const groundY = H - padB;
   const cx = W / 2;
   const eaveY = groundY - wall;
   const apexY = groundY - hgt;
   const col = el.color;
-  const fs = 1.7;
+  const fs = 13;
+  const fsDim = 12;
+  const fsTitle = 18;
   const nodes = [];
-  nodes.push(h('line', { x1: 0.5, y1: groundY, x2: W - 0.5, y2: groundY, stroke: '#8a8f98', 'stroke-width': 0.2 }));
+  nodes.push(h('line', { x1: 14, y1: groundY, x2: W - 14, y2: groundY, stroke: '#8a8f98', 'stroke-width': 2 }));
   if (planes.length) {
     const p = planes[0];
-    const depth = Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5;
+    const depth = (Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5) * S;
     nodes.push(h('polygon', {
       points: `${cx + r},${eaveY} ${cx + r + depth},${groundY} ${cx + r},${groundY}`,
-      fill: p.color, 'fill-opacity': 0.45, stroke: p.color, 'stroke-width': 0.2,
+      fill: p.color, 'fill-opacity': 0.45, stroke: p.color, 'stroke-width': 2,
     }));
-    nodes.push(h('text', { x: cx + r + depth / 2 + 0.3, y: (eaveY + groundY) / 2 + 0.6, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
+    nodes.push(h('text', { x: cx + r + depth / 2 + 8, y: (eaveY + groundY) / 2 + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
   }
-  nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 0.35 }));
-  nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 0.35 }));
-  nodes.push(h('line', { x1: cx - r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 0.35 }));
-  nodes.push(h('line', { x1: cx + r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 0.35 }));
+  nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx - r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx + r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
   for (const t of [0.33, 0.66]) {
-    nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 0.14, 'stroke-opacity': 0.5 }));
+    nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 1.2, 'stroke-opacity': 0.5 }));
   }
-  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 0.25, 'stroke-dasharray': '0.6 0.4' }));
-  nodes.push(...dimLineH(cx - r, groundY + 1.4, cx + r, `Ø ${fmt(d, 1)} m`, fs));
-  nodes.push(...dimLineV(1.4, groundY, apexY, `H ${fmt(hgt, 2)} m`, fs));
-  nodes.push(...dimLineV(cx + r + 2.2, eaveY, apexY, `Δ ${fmt(delta, 2)} m`, fs));
-  nodes.push(h('circle', { cx, cy: apexY, r: (spec.rauchloch * d) / spec.d / 2, fill: '#e8eaf0', stroke: '#c8ccd4', 'stroke-width': 0.2 }));
-  nodes.push(h('text', { x: cx + 0.5, y: apexY + 1.4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} mm`]));
-  nodes.push(h('text', { x: cx - r - 0.5, y: eaveY + 1.2, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wall, 2)} m)`]));
-  nodes.push(h('text', { x: cx + r + 0.5, y: (eaveY + apexY) / 2 - 1, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${spec.dachneigung}°`]));
-  nodes.push(h('text', { x: cx, y: H - 0.5, 'text-anchor': 'middle', 'font-size': 2.1, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 2, 'stroke-dasharray': '9 7' }));
+  nodes.push(...dimLineH(cx - r, groundY + 28, cx + r, `Ø ${fmt(d, 1)} m`, fsDim, 1.2));
+  nodes.push(...dimLineV(52, groundY, apexY, `H ${fmt(hgtM, 2)} m`, fsDim, 1.2));
+  nodes.push(...dimLineV(cx + r + 48, eaveY, apexY, `Δ ${fmt(deltaM, 2)} m`, fsDim, 1.2));
+  nodes.push(h('circle', { cx, cy: apexY, r: ((spec.rauchloch * d) / spec.d / 2) * S, fill: '#e8eaf0', stroke: '#c8ccd4', 'stroke-width': 1.5 }));
+  nodes.push(h('text', { x: cx + 12, y: apexY + 24, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} m`]));
+  nodes.push(h('text', { x: cx - r - 12, y: eaveY + 18, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wallM, 2)} m)`]));
+  nodes.push(h('text', { x: cx + r + 12, y: (eaveY + apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${spec.dachneigung}°`]));
+  nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
   return { W, H, nodes };
 }
 
@@ -152,23 +167,33 @@ function nLabel(el) {
 
 export function explodedSpec(el, plan) {
   const parts = explodedParts(plan, el);
-  const rowH = 5;
-  const W = 36;
-  const H = parts.length * rowH + 7;
+  const barS = 16; // px pro Meter fuer Stangen-Balken
+  const x0 = 28;
+  const padT = 58;
+  const padB = 24;
+  const fs = 14;
+  const fsTitle = 18;
+  const rowHs = parts.map((p) => (p.area !== undefined ? 44 : Math.max(p.length * barS + 30, 44)));
+  const maxBar = Math.max(...parts.filter((p) => p.area !== undefined).map((p) => p.length * barS), 60);
+  const W = Math.ceil(x0 + Math.max(maxBar, 120) + 24 + 400);
+  const H = Math.ceil(padT + rowHs.reduce((a, b) => a + b, 0) + padB);
   const nodes = [];
-  nodes.push(h('text', { x: W / 2, y: 2.6, 'text-anchor': 'middle', 'font-size': 2.2, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
-  const scale = 2;
+  nodes.push(h('text', { x: W / 2, y: 34, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  let y = padT;
   parts.forEach((p, i) => {
-    const y = 6 + i * rowH;
+    const rowH = rowHs[i];
+    const cy = y + rowH / 2;
     if (p.area !== undefined) {
-      const wpx = Math.max(p.length * scale, 2);
-      const hpx = Math.max((p.width || 1.5) * scale, 1);
-      nodes.push(h('rect', { x: 3, y: y - hpx, width: wpx, height: hpx, fill: '#9e8b6e', 'fill-opacity': 0.5, stroke: '#7a6a53', 'stroke-width': 0.2 }));
-      nodes.push(h('text', { x: 3 + wpx + 1.5, y: y - hpx / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.area, 2)} m² (${fmt(p.length, 2)} × ${fmt(p.width || 1.5, 1)} m)`]));
+      const wpx = Math.max(p.length * barS, 24);
+      const hpx = Math.max((p.width || 1.5) * barS, 12);
+      nodes.push(h('rect', { x: x0, y: cy - hpx / 2, width: wpx, height: hpx, fill: '#9e8b6e', 'fill-opacity': 0.5, stroke: '#7a6a53', 'stroke-width': 1.5 }));
+      nodes.push(h('text', { x: x0 + wpx + 14, y: cy + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.area, 2)} m² (${fmt(p.length, 2)} × ${fmt(p.width || 1.5, 1)} m)`]));
     } else {
-      nodes.push(h('line', { x1: 4, y1: y, x2: 4, y2: y - p.length * scale, stroke: '#9aa0aa', 'stroke-width': 0.35, 'stroke-linecap': 'round' }));
-      nodes.push(h('text', { x: 7, y: y - (p.length * scale) / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.length, 2)} m`]));
+      const len = p.length * barS;
+      nodes.push(h('line', { x1: x0 + 14, y1: cy + len / 2, x2: x0 + 14, y2: cy - len / 2, stroke: '#9aa0aa', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+      nodes.push(h('text', { x: x0 + 32, y: cy + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.length, 2)} m`]));
     }
+    y += rowH;
   });
   return { W, H, nodes };
 }

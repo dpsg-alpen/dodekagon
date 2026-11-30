@@ -12,6 +12,7 @@ const svg = $('#canvas');
 
 const AUTOSAVE_KEY = 'dodekagon:autosave';
 const PLANS_KEY = 'dodekagon:plans';
+const UI_KEY = 'dodekagon:ui';
 
 let plan = M.createPlan();
 let view = { scale: 14, zoom: 1, tx: 60, ty: 60, textPx: 14 };
@@ -1172,7 +1173,37 @@ function bindLive(input, set) {
   });
 }
 
+function loadUiState() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); } catch { /* ignorieren */ }
+  const w = window.innerWidth || 1280;
+  return {
+    palette: st && typeof st.palette === 'boolean' ? st.palette : w >= 820,
+    sidebar: st && typeof st.sidebar === 'boolean' ? st.sidebar : w >= 1366,
+  };
+}
+
+function applyUiState(st) {
+  document.body.classList.toggle('palette-hidden', !st.palette);
+  document.body.classList.toggle('sidebar-hidden', !st.sidebar);
+  const bp = $('#btn-palette');
+  const bs = $('#btn-sidebar');
+  if (bp) bp.classList.toggle('active', st.palette);
+  if (bs) bs.classList.toggle('active', st.sidebar);
+}
+
 function bindToolbar() {
+  const uiState = loadUiState();
+  applyUiState(uiState);
+  const toggleUi = (key) => {
+    uiState[key] = !uiState[key];
+    try { localStorage.setItem(UI_KEY, JSON.stringify(uiState)); } catch { /* voll/gesperrt */ }
+    applyUiState(uiState);
+    fitView();
+    toast(key === 'palette' ? `Palette ${uiState.palette ? 'eingeblendet' : 'ausgeblendet'}` : `Panel ${uiState.sidebar ? 'eingeblendet' : 'ausgeblendet'}`);
+  };
+  $('#btn-palette').addEventListener('click', () => toggleUi('palette'));
+  $('#btn-sidebar').addEventListener('click', () => toggleUi('sidebar'));
   $('#btn-new').addEventListener('click', () => {
     const r = newPlan();
     if (r) toast(r.message);
