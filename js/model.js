@@ -82,13 +82,39 @@ export function removeElement(plan, id) {
 }
 
 export function isPlaneType(type) {
-  return type === 'seitenplane' || type === 'doppelplane' || type === 'abdeckplane';
+  return ['seitenplane', 'doppelplane', 'abdeckplane', 'fensterplane', 'doppelfensterplane', 'kirchenfenster', 'kohtenabdeckplane'].includes(type);
 }
 
 export function planeSides(type) {
-  if (type === 'doppelplane') return 2;
-  if (type === 'abdeckplane') return 0;
+  if (type === 'doppelplane' || type === 'doppelfensterplane') return 2;
+  if (type === 'abdeckplane' || type === 'kohtenabdeckplane') return 0;
   return 1;
+}
+
+// Planen-Masse nach Jurtenland-Wiki "CAD" (wiki.jurtenland.eu/wiki/CAD):
+// Kantenmass der Planen vs. wirksames Mass Mitte Oese-Mitte Oese (157-158 cm bei 165 cm Kante).
+export const PLANE_SPECS = {
+  seitenplane: { name: 'Viereckzeltbahn', w: 1.65, h: 1.65, note: 'wirksam 157\u2013158 cm (Mitte \u00d6se\u2013Mitte \u00d6se)' },
+  doppelplane: { name: 'Doppelzeltbahn', w: 3.23, h: 1.65 },
+  fensterplane: { name: 'Fensterst\u00fcck (Folie/T\u00fcll)', w: 1.65, h: 0.51 },
+  doppelfensterplane: { name: 'Doppelfensterst\u00fcck', w: 3.23, h: 0.51 },
+  kirchenfenster: { name: 'Kirchenfenster', w: 1.65, h: 1.65 },
+  abdeckplane: { name: 'Jurtenabdeckplane', w: 1.2, h: 1.2 },
+  kohtenabdeckplane: { name: 'Kohtenabdeckplane', w: 0.9, h: 0.9 },
+};
+
+export function planeSpecOf(type, isSuper = false) {
+  const base = PLANE_SPECS[type] || { name: type, w: 0, h: 0 };
+  if (isSuper && (type === 'seitenplane' || type === 'doppelplane' || type === 'kirchenfenster')) {
+    return { name: `Super-${base.name} XL`, w: base.w, h: 2.09 };
+  }
+  return base;
+}
+
+// Wandhoehe, die eine Plane in der Seitenansicht abdeckt (Super-Jurte: 2,09 m).
+export function planeHeightM(plane, jurte) {
+  if (!plane) return jurte ? wallHeight(jurte) : WALL_HEIGHT;
+  return planeSpecOf(plane.type, !!(jurte && jurte.super === true)).h;
 }
 
 export function jurteVertex(jurte, i) {
@@ -217,14 +243,12 @@ export function stueckliste(plan) {
     if (isJurteType(el.type)) (byType[el.type] = byType[el.type] || []).push(el);
   }
   let planes = 0;
-  let doppel = 0;
   let abdeck = 0;
   let planeArea = 0;
   for (const el of plan.elements) {
     if (!isPlaneType(el.type)) continue;
     planes++;
-    if (el.type === 'doppelplane') doppel++;
-    if (el.type === 'abdeckplane') abdeck++;
+    if (el.type === 'abdeckplane' || el.type === 'kohtenabdeckplane') abdeck++;
     const j = el.jurteId ? getElement(plan, el.jurteId) : null;
     if (j && isJurteType(j.type) && el.type !== 'abdeckplane') {
       planeArea += planeSides(el.type) * jurteSideLength(j.type, j.w, j.h) * (el.depth || 1.5);
@@ -243,7 +267,26 @@ export function stueckliste(plan) {
     lines.push(`  ${count * n}× Heringe · ${count * n}× Abspannseile min ${spec.stange === 420 ? 300 : 450} cm · ${count * n}× Erdnägel`);
     lines.push(`  ${count * n}× Dachlatten 44×24 mm à ${fmt2(roofSlopeLength(els[0]))} m (Gerüst)`);
   }
-  if (planes) lines.push(`${planes}× Seitenplane (davon ${doppel} Doppel) · ${fmt2(planeArea)} m² Planenfläche${abdeck ? ` · ${abdeck}× Abdeckplane (Rauchloch)` : ''}`);
+  if (planes) {
+    const byPlane = {};
+    for (const el of plan.elements) {
+      if (!isPlaneType(el.type)) continue;
+      (byPlane[el.type] = byPlane[el.type] || []).push(el);
+    }
+    for (const [type, els] of Object.entries(byPlane)) {
+      const supers = els.filter((e) => {
+        const j = e.jurteId ? getElement(plan, e.jurteId) : null;
+        return j && j.super === true;
+      }).length;
+      const specN = planeSpecOf(type, false);
+      const specS = planeSpecOf(type, true);
+      const dim = (s) => `${Math.round(s.w * 100)}\u00d7${Math.round(s.h * 100)} cm`;
+      if (supers && supers !== els.length) lines.push(`${els.length - supers}\u00d7 ${specN.name} ${dim(specN)}${specN.note ? ` (${specN.note})` : ''}`);
+      if (supers) lines.push(`${supers}\u00d7 ${specS.name} ${dim(specS)}`);
+      if (!supers) lines.push(`${els.length}\u00d7 ${specN.name} ${dim(specN)}${specN.note ? ` (${specN.note})` : ''}`);
+    }
+    lines.push(`${fmt2(planeArea)} m\u00b2 Planenfl\u00e4che gesamt${abdeck ? ` \u00b7 ${abdeck}\u00d7 Abdeckplane (Rauchloch)` : ''}`);
+  }
   const st = jurteStats(plan);
   if (st.count) lines.push(`Gesamt: ${st.count} Zelte · Grundfläche ${fmt2(st.flaeche)} m² · Kapazität ≈ ${st.personenSitzen} Pers. sitzend / ${st.personenSchlafen} schlafend (Wiki) · ${st.connections} Verbindungen`);
   return lines;
@@ -491,7 +534,10 @@ export function deserializePlan(json) {
             depth: Number.isFinite(e.depth) && e.depth > 0 ? Number(e.depth) : 1.5,
           }
         : {}),
-      ...(isJurteType(e.type) && e.super === true ? { super: true } : {}),
+      ...(isJurteType(e.type) ? {
+        ...(e.super === true ? { super: true } : {}),
+        ...(e.abspannung === true ? { abspannung: true } : {}),
+      } : {}),
     }));
   return createPlan({
     name: typeof data.name === 'string' ? data.name : 'Jurten-Konstruktion',

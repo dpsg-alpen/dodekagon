@@ -32,6 +32,16 @@ Die Sidebar zeigt eine **vollständige Stückliste** nach Wiki-Vorbild: Jurtenda
 Viereckbahnen, Heringe, Abspannseile, Erdnägel, Blockseilrolle, Seile, Dachlatten 44×24 mm –
 plus Seitenplanen und Kapazität (6-m-Jurte: bis 40 sitzend / 12 schlafend laut Wiki).
 
+**Planen & Zubehör nach Wiki-Seite „CAD“** ([wiki.jurtenland.eu/wiki/CAD](https://wiki.jurtenland.eu/wiki/CAD),
+Befehl `cad` / Hilfe-Menü): eigene Symbole mit echten Maßen — Viereckzeltbahn (Seitenplane) 165×165 cm
+(wirksames Maß Mitte Öse–Mitte Öse 157–158 cm, steht in der Stückliste), Doppelzeltbahn 323×165 cm,
+**Fensterplane 165×51**, **Doppel-Fensterplane 323×51**, **Kirchenfenster 165×165**, Jurtenabdeckplane
+120×120, **Kohtenabdeckplane 90×90**; Super-Jurten bekommen Super-…-XL-Varianten (…×209 cm). In der
+Seitenansicht deckt eine Plane genau ihre Höhe ab (Fensterstück also nur 51 cm der Wand). Jurten
+bekommen optional **Abspannleinen** (Eigenschaft „Abspannung zeichnen“: 1 gestrichelte Leine pro
+Eckstange im Grundriss, in der Seitenansicht von der Traufe zum Boden). Die verlinkten SketchUp-Dateien
+(.skp) dienen dort als 3D-Referenz und werden nicht eingelesen.
+
 **Vorlagen:** „Beispiel“ lädt die Jurtenburg, Befehl `beispiel dreier` die **Dreier-Jurte**
 (3 Jurtendächer wabenförmig verbunden, 73,5 m², 60–80 Personen – `examples/dreier-jurte.json`).
 

@@ -296,4 +296,26 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   vm.value = 'plan';
   vm.dispatchEvent(new window.Event('change'));
   assert.ok(svg.querySelector('#world'), 'Grundriss nach Seitenansicht-Uebersicht nicht wieder da');
+
+  // Wiki-CAD-Daten: Fensterplane platzieren + Abspannung umschalten
+  const fensterBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Fensterplane'));
+  assert.ok(fensterBtn, 'Fensterplane fehlt in der Palette');
+  fensterBtn.click();
+  down(400, 300);
+  up(400, 300);
+  assert.ok(document.querySelector('#overview').textContent.includes('Fensterstück'), 'Fensterstück fehlt in der Stückliste');
+  assert.ok(document.querySelector('#overview').textContent.includes('165×51 cm'), 'Fenster-Maß 165×51 fehlt in der Stückliste');
+  fensterBtn.click();
+
+  const jurteRow = [...document.querySelectorAll('#element-list .list-row')].find((b) => b.textContent.startsWith('Jurte'));
+  assert.ok(jurteRow, 'keine Jurte in der Elementliste');
+  jurteRow.click();
+  const chkAb = document.querySelector('#prop-abspannung');
+  assert.ok(!document.querySelector('#prop-abspannung-row').hidden, 'Abspannung-Zeile fehlt bei Jurte');
+  chkAb.checked = true;
+  chkAb.dispatchEvent(new window.Event('change'));
+  assert.equal(svg.querySelectorAll('#guylines line').length, 12, 'Abspannung soll 12 Leinen (1 pro Eckstange) zeichnen');
+  chkAb.checked = false;
+  chkAb.dispatchEvent(new window.Event('change'));
+  assert.equal(svg.querySelectorAll('#guylines line').length, 0, 'Abspannung-Ausblenden zeichnet keine Leinen mehr');
 });

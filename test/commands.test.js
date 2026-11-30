@@ -17,6 +17,7 @@ function mockActions() {
       messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
       loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
       kopieren: rec('kopieren'), einfuegen: rec('einfuegen'), alle: rec('alle'), version: rec('version'),
+      cad: rec('cad'),
       stangenlisteCopy: rec('stangenlisteCopy'),
       wiki: rec('wiki'),
     },
@@ -118,5 +119,12 @@ test('version/ueber ruft die Version-Action', () => {
   execCommand('ueber', actions);
   execCommand('about', actions);
   assert.deepEqual(calls, [['version'], ['version'], ['version']]);
+  assert.ok(r.ok);
+});
+
+test('cad oeffnet die Wiki-CAD-Seite', () => {
+  const { calls, actions } = mockActions();
+  const r = execCommand('cad', actions);
+  assert.deepEqual(calls, [['cad']]);
   assert.ok(r.ok);
 });

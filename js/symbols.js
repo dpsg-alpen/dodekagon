@@ -88,6 +88,41 @@ export const SYMBOLS = {
       return [h('circle', { cx: 0, cy: 0, r: Math.min(el.w, el.h) / 2, ...shape(el, { 'fill-opacity': 0.55 }) })];
     },
   },
+  kohtenabdeckplane: {
+    label: 'Kohtenabdeckplane 90×90', category: 'zubehoer', defaultSize: { w: 0.9, h: 0.9 }, color: '#6b7280', defaultLabel: 'Kohtenabdeckplane',
+    draw(h, el) {
+      return [h('circle', { cx: 0, cy: 0, r: Math.min(el.w, el.h) / 2, ...shape(el, { 'fill-opacity': 0.55 }) })];
+    },
+  },
+  fensterplane: {
+    label: 'Fensterplane 165×51', category: 'zubehoer', defaultSize: { w: 3, h: 0.9 }, color: '#7fa8c9', defaultLabel: 'Fensterplane',
+    draw(h, el) {
+      return [
+        h('rect', { x: -el.w / 2, y: -el.h / 2, width: el.w, height: el.h, ...shape(el, { 'fill-opacity': 0.45 }) }),
+        h('rect', { x: -el.w / 4, y: -el.h / 2 + 0.15, width: el.w / 2, height: el.h - 0.3, fill: '#cfe6f5', 'fill-opacity': 0.7, stroke: el.color, 'stroke-width': 0.12 }),
+      ];
+    },
+  },
+  doppelfensterplane: {
+    label: 'Doppel-Fensterplane 323×51', category: 'zubehoer', defaultSize: { w: 4, h: 0.9 }, color: '#6f9cbd', defaultLabel: 'Doppel-Fensterplane',
+    draw(h, el) {
+      return [
+        h('rect', { x: -el.w / 2, y: -el.h / 2, width: el.w, height: el.h, ...shape(el, { 'fill-opacity': 0.45 }) }),
+        h('rect', { x: -el.w / 2 + 0.2, y: -el.h / 2 + 0.15, width: el.w / 2 - 0.3, height: el.h - 0.3, fill: '#cfe6f5', 'fill-opacity': 0.7, stroke: el.color, 'stroke-width': 0.12 }),
+        h('rect', { x: 0.1, y: -el.h / 2 + 0.15, width: el.w / 2 - 0.3, height: el.h - 0.3, fill: '#cfe6f5', 'fill-opacity': 0.7, stroke: el.color, 'stroke-width': 0.12 }),
+      ];
+    },
+  },
+  kirchenfenster: {
+    label: 'Kirchenfenster 165×165', category: 'zubehoer', defaultSize: { w: 3, h: 3 }, color: '#a8c97f', defaultLabel: 'Kirchenfenster',
+    draw(h, el) {
+      return [
+        h('rect', { x: -el.w / 2, y: -el.h / 2, width: el.w, height: el.h, ...shape(el, { 'fill-opacity': 0.4 }) }),
+        h('path', { d: `M 0 ${-el.h / 2} L ${el.w / 4} ${-el.h / 4} L ${-el.w / 4} ${-el.h / 4} Z`, fill: '#e8f5d0', 'fill-opacity': 0.75, stroke: el.color, 'stroke-width': 0.12 }),
+        h('line', { x1: 0, y1: -el.h / 2, x2: 0, y2: el.h / 2, stroke: el.color, 'stroke-width': 0.12 }),
+      ];
+    },
+  },
   dreieck: {
     label: 'Dreieckzeltbahn', category: 'markierung', defaultSize: { w: 3.2, h: 2.8 }, color: '#8d6e63',
     draw(h, el) {

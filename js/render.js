@@ -1,6 +1,6 @@
 import { h, fmt } from './spec.js';
 import { SYMBOLS, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
-import { jurteConnections, isPlaneType, planeGeometry, jurteVertex, jurteSpec, jurteHeight, roofSlopeLength, explodedParts, wallHeight } from './model.js';
+import { jurteConnections, isPlaneType, planeGeometry, jurteVertex, jurteSpec, jurteHeight, roofSlopeLength, explodedParts, wallHeight, planeSpecOf, planeHeightM, planeSides } from './model.js';
 
 export { h };
 export const SVGNS = 'http://www.w3.org/2000/svg';
@@ -41,6 +41,24 @@ export function renderInto(svg, plan, view, W, H, opts = {}) {
   const planes = layers.planes === false ? [] : plan.elements.filter((e) => isPlaneType(e.type));
   const others = plan.elements.filter((e) => !isPlaneType(e.type));
   for (const el of [...planes, ...others]) world.appendChild(hSvg(renderElement(el, plan, k, view, opts)));
+  const guyJurtas = plan.elements.filter((e) => isJurteType(e.type) && e.abspannung === true);
+  if (guyJurtas.length) {
+    const kids = [];
+    for (const el of guyJurtas) {
+      const n = jurteCorners(el.type);
+      for (let i = 0; i < n; i++) {
+        const v = jurteVertex(el, i);
+        const dx = v.x - el.x;
+        const dy = v.y - el.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        kids.push(h('line', { class: 'guyline', x1: v.x, y1: v.y, x2: v.x + ux * 2.2, y2: v.y + uy * 2.2, stroke: '#e0a458', 'stroke-width': 0.12, 'stroke-dasharray': '0.5 0.35' }));
+        kids.push(h('circle', { cx: v.x + ux * 2.2, cy: v.y + uy * 2.2, r: 0.14, fill: '#e0a458' }));
+      }
+    }
+    world.appendChild(hSvg(h('g', { id: 'guylines', 'pointer-events': 'none' }, kids)));
+  }
   if (layers.dims !== false && opts.selectionId) {
     const sel = plan.elements.find((e) => e.id === opts.selectionId);
     if (sel && isJurteType(sel.type)) {
@@ -172,7 +190,7 @@ export function sideViewSpec(el, planes = []) {
   const H = Math.round(m0.hgtM * S + padT + padB);
   const groundY = H - padB;
   const cx = W / 2;
-  const hasWall = planes.length > 0;
+  const hasWall = planes.some((p) => planeSides(p.type) > 0);
   const prof = jurteProfile(el, cx, groundY, S, hasWall);
   const fs = 13;
   const fsDim = 12;
@@ -185,14 +203,23 @@ export function sideViewSpec(el, planes = []) {
       'font-size': fs, 'font-family': 'sans-serif', fill: '#f59e0b',
     }, ['keine Seitenplanen eingeknöpft – Wand offen']));
   }
-  if (planes.length) {
-    const p = planes[0];
-    const depth = (Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5) * S;
+  const wallPlanes = planes.filter((p) => planeSides(p.type) > 0);
+  if (wallPlanes.length) {
+    const p = wallPlanes[0];
+    const phPx = Math.min(planeHeightM(p, el), prof.wallM) * S;
+    const thick = 7;
     nodes.push(h('polygon', {
-      points: `${cx + prof.r},${prof.eaveY} ${cx + prof.r + depth},${groundY} ${cx + prof.r},${groundY}`,
-      fill: p.color, 'fill-opacity': 0.45, stroke: p.color, 'stroke-width': 2,
+      points: `${cx + prof.r},${groundY} ${cx + prof.r + thick},${groundY} ${cx + prof.r + thick},${groundY - phPx} ${cx + prof.r},${groundY - phPx}`,
+      fill: p.color, 'fill-opacity': 0.5, stroke: p.color, 'stroke-width': 1.5,
     }));
-    nodes.push(h('text', { x: cx + prof.r + depth / 2 + 8, y: (prof.eaveY + groundY) / 2 + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
+    const pname = planeSpecOf(p.type, el.super === true).name;
+    nodes.push(h('text', { x: cx + prof.r + thick + 8, y: groundY - phPx / 2 + 4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, [pname]));
+  }
+  if (el.abspannung === true) {
+    const gx = cx + prof.r + prof.ov;
+    nodes.push(h('line', { x1: gx, y1: prof.eaveY, x2: gx + 55, y2: groundY, stroke: '#e0a458', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    nodes.push(h('circle', { cx: gx + 55, cy: groundY, r: 3, fill: '#e0a458' }));
+    nodes.push(h('text', { x: gx + 60, y: (prof.eaveY + groundY) / 2, 'font-size': 11, 'font-family': 'sans-serif', fill: '#e0a458' }, ['Abspannleine']));
   }
   nodes.push(...prof.nodes);
   nodes.push(...dimLineH(cx - prof.r, groundY + 28, cx + prof.r, `Ø ${fmt(prof.d, 1)} m`, fsDim, 1.2));
@@ -215,7 +242,7 @@ export function sideViewMultiSpec(jurtas, plan) {
   const padT = 108;
   const padB = 100;
   const sorted = [...jurtas].sort((a, b) => a.x - b.x || a.y - b.y);
-  const planesOf = (el) => plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id);
+  const planesOf = (el) => plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id && planeSides(p.type) > 0);
   const items = sorted.map((el) => ({ el, hasWall: planesOf(el).length > 0, prof: jurteProfile(el, 0, 0, S, false) }));
   const groundW = items.reduce((a, it) => a + it.prof.d * S, 0) + gap * (items.length - 1);
   const maxH = Math.max(...items.map((it) => it.prof.hgtM * S));

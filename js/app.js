@@ -632,8 +632,10 @@ function updateProps() {
   $('#prop-h-row').hidden = isJ;
   $('#prop-jurte-row').hidden = !isJ;
   $('#prop-super-row').hidden = !isJ;
+  $('#prop-abspannung-row').hidden = !isJ;
   if (isJ) {
     $('#prop-super').checked = el.super === true;
+    $('#prop-abspannung').checked = el.abspannung === true;
     const n = jurteCorners(el.type);
     const side = jurteSideLength(el.type, el.w, el.h);
     $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${fmt(side, 2)} m`;
@@ -1338,6 +1340,10 @@ function bindToolbar() {
     const el = selectionId ? M.getElement(plan, selectionId) : null;
     if (el && isJurteType(el.type)) mutate(() => M.updateElement(plan, el.id, { super: e.target.checked }));
   });
+  $('#prop-abspannung').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    if (el && isJurteType(el.type)) mutate(() => M.updateElement(plan, el.id, { abspannung: e.target.checked }));
+  });
   $('#prop-side').addEventListener('change', (e) => {
     const el = selectionId ? M.getElement(plan, selectionId) : null;
     const v = parseInt(e.target.value, 10);
@@ -1535,6 +1541,10 @@ function commandActions() {
     wiki: () => {
       window.open('https://wiki.jurtenland.eu/wiki/Hauptseite', '_blank', 'noopener');
       return { ok: true, message: 'Jurtenland-Wiki geöffnet' };
+    },
+    cad: () => {
+      window.open('https://wiki.jurtenland.eu/wiki/CAD', '_blank', 'noopener');
+      return { ok: true, message: 'Wiki-Seite „CAD“ (SketchUp-Modelle, Planen-Maße) geöffnet' };
     },
   };
 }

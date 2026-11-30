@@ -6,7 +6,7 @@ import {
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
   deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections, jurteStats,
   isPlaneType, planeSides, jurteVertex, nearestSide, planeGeometry, addPlane, nearestJurte,
-  stueckliste, jurteSpec, wallHeight, SUPER_WALL_HEIGHT,
+  stueckliste, jurteSpec, wallHeight, SUPER_WALL_HEIGHT, planeSpecOf, planeHeightM, PLANE_SPECS,
 } from '../js/model.js';
 import { isJurteType } from '../js/symbols.js';
 import { SYMBOLS } from '../js/symbols.js';
@@ -376,11 +376,40 @@ test('stueckliste: Wiki-BOM fuer eine Jurte', () => {
   assert.ok(joined.includes('12× Heringe') && joined.includes('12× Abspannseile min 300 cm'));
   assert.ok(joined.includes('2 Mittelstangen à 420 cm'));
   assert.ok(joined.includes('12× Dachlatten 44×24 mm'));
-  assert.ok(joined.includes('1× Seitenplane'));
+  assert.ok(joined.includes('1× Viereckzeltbahn 165×165 cm'), joined);
+  assert.ok(joined.includes('157–158 cm'), 'wirksames Maß (Mitte Öse–Mitte Öse) fehlt');
   assert.ok(joined.includes('≈ 40 Pers. sitzend / 12 schlafend (Wiki)'), joined);
   const st = jurteStats(p);
   assert.equal(st.personenSitzen, 40);
   assert.equal(st.personenSchlafen, 12);
+});
+
+test('Planen-Maße aus dem Wiki-CAD: Typen, Seiten, Super-Varianten, Stückliste', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  assert.ok(isPlaneType('fensterplane') && isPlaneType('doppelfensterplane') && isPlaneType('kirchenfenster') && isPlaneType('kohtenabdeckplane'));
+  assert.equal(planeSides('fensterplane'), 1);
+  assert.equal(planeSides('doppelfensterplane'), 2);
+  assert.equal(planeSides('kirchenfenster'), 1);
+  assert.equal(planeSides('kohtenabdeckplane'), 0);
+  assert.equal(planeSpecOf('fensterplane').h, 0.51);
+  assert.equal(planeSpecOf('seitenplane', true).name, 'Super-Viereckzeltbahn XL');
+  assert.equal(planeSpecOf('seitenplane', true).h, 2.09);
+  assert.equal(planeHeightM({ type: 'fensterplane' }, j), 0.51, 'Fensterstück bleibt 51 cm hoch');
+  assert.equal(planeHeightM({ type: 'seitenplane' }, j), 1.65);
+  const f = addPlane(p, 'fensterplane', j, 56, 50);
+  assert.ok(f.jurteId === j.id, 'Fensterplane dockt an Jurte an');
+  const joined = stueckliste(p).join('\n');
+  assert.ok(joined.includes('Fensterstück'), joined);
+  assert.ok(joined.includes('165×51 cm'), joined);
+});
+
+test('Abspannung-Flag: serialize/deserialize Roundtrip', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  updateElement(p, j.id, { abspannung: true });
+  const p2 = deserializePlan(serializePlan(p));
+  assert.equal(getElement(p2, j.id).abspannung, true, 'abspannung muss serialisiert werden');
 });
 
 test('stueckliste: Super-Jurte mit 209-cm-Stäben', () => {

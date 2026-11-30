@@ -23,6 +23,7 @@ export const COMMANDS = [
   { name: 'redo', aliases: ['wiederholen'], desc: 'Wiederholen (Strg+Y)' },
   { name: 'version', aliases: ['ueber', 'about'], desc: 'Programmversion anzeigen' },
   { name: 'wiki', desc: 'Jurtenland-Wiki im Browser öffnen' },
+  { name: 'cad', desc: 'Wiki-Seite „CAD“ (SketchUp-Modelle, Planen-Maße) öffnen' },
 ];
 
 const EBENEN = { planen: 'planes', verbindungen: 'connections', dim: 'dims', bemaßung: 'dims', labels: 'labels', beschriftungen: 'labels' };
@@ -75,6 +76,7 @@ export function execCommand(line, actions) {
     case 'redo': case 'wiederholen': return actions.redo();
     case 'version': case 'ueber': case 'about': return actions.version();
     case 'wiki': return actions.wiki();
+    case 'cad': return actions.cad();
     default:
       return say(false, `Unbekannter Befehl „${cmd}“ – „hilfe“ zeigt alle Befehle`);
   }
