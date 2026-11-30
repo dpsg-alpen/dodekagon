@@ -26,13 +26,16 @@ export function createPlan(overrides = {}) {
     gridSize: 5,
     showGrid: true,
     meta: { title: 'Jurten-Konstruktion', event: '', date: '', author: '' },
-    overlays: { legend: true, compass: true, scaleBar: true, title: true },
+    overlays: { scaleBar: true, title: true },
     layers: { planes: true, connections: true, dims: true, labels: true },
     elements: [],
   };
   const plan = { ...base, ...overrides };
   plan.meta = { ...base.meta, ...(overrides.meta || {}) };
-  plan.overlays = { ...base.overlays, ...(overrides.overlays || {}) };
+  plan.overlays = {
+    scaleBar: !overrides.overlays || overrides.overlays.scaleBar !== false,
+    title: !overrides.overlays || overrides.overlays.title !== false,
+  };
   plan.layers = { ...base.layers, ...(overrides.layers || {}) };
   plan.elements = Array.isArray(overrides.elements) ? overrides.elements : [];
   return plan;

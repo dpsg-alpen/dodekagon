@@ -86,8 +86,10 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   window.dispatchEvent(new window.Event('beforeprint'));
   const vb = svg.getAttribute('viewBox').split(' ').map(Number);
   assert.ok((vb[2] === 1123 && vb[3] === 794) || (vb[2] === 794 && vb[3] === 1123), `Druck-Ansicht soll A4 sein, ist ${vb}`);
-  const legendRect = svg.querySelector('.legend rect');
-  assert.ok(legendRect && Number(legendRect.getAttribute('x')) > vb[2] * 0.5, 'Legende muss rechts am Rand kleben');
+  assert.ok(!svg.querySelector('.legend') && !svg.querySelector('.compass'), 'Legende/Nordpfeil duerfen nicht mehr gerendert werden');
+  const titleBlock = svg.querySelector('.titleblock rect');
+  assert.ok(titleBlock && Number(titleBlock.getAttribute('x')) > vb[2] * 0.5, 'Titelblock muss rechts unten kleben');
+  assert.ok(svg.querySelector('.scalebar'), 'Maßstab fehlt im Druck');
   window.dispatchEvent(new window.Event('afterprint'));
   assert.ok(svg.querySelector('#world'), 'nach afterprint fehlt die Plan-Ansicht');
 

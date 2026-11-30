@@ -27,7 +27,10 @@ test('createPlan liefert gültige Defaults', () => {
   const p = createPlan();
   assert.equal(p.version, PLAN_VERSION);
   assert.deepEqual(p.elements, []);
-  assert.equal(p.overlays.legend, true);
+  assert.equal(p.overlays.scaleBar, true);
+  assert.equal(p.overlays.title, true);
+  assert.equal('legend' in p.overlays, false, 'Legende/Nordpfeil sind raus');
+  assert.equal('compass' in p.overlays, false);
   assert.equal(p.name, 'Neue Jurten-Konstruktion');
   assert.equal(p.meta.title, 'Jurten-Konstruktion');
 });

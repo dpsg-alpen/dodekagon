@@ -466,8 +466,6 @@ function syncToolbar() {
   setIfNotActive('#plan-w', plan.width);
   setIfNotActive('#plan-h', plan.height);
   $('#chk-grid').checked = plan.showGrid !== false;
-  $('#chk-legend').checked = plan.overlays.legend !== false;
-  $('#chk-compass').checked = plan.overlays.compass !== false;
   $('#chk-scalebar').checked = plan.overlays.scaleBar !== false;
   $('#chk-title').checked = plan.overlays.title !== false;
   $('#chk-layer-planen').checked = plan.layers.planes !== false;
@@ -869,8 +867,6 @@ function bindToolbar() {
   $('#btn-zoom-out').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / 1.25));
   $('#btn-zoom-fit').addEventListener('click', fitView);
   $('#chk-grid').addEventListener('change', (e) => mutate(() => { plan.showGrid = e.target.checked; }));
-  $('#chk-legend').addEventListener('change', (e) => mutate(() => { plan.overlays.legend = e.target.checked; }));
-  $('#chk-compass').addEventListener('change', (e) => mutate(() => { plan.overlays.compass = e.target.checked; }));
   $('#chk-scalebar').addEventListener('change', (e) => mutate(() => { plan.overlays.scaleBar = e.target.checked; }));
   $('#chk-title').addEventListener('change', (e) => mutate(() => { plan.overlays.title = e.target.checked; }));
   $('#view-mode').addEventListener('change', (e) => {

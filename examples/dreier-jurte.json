@@ -11,7 +11,7 @@
     "date": "",
     "author": "Stamm Alpen"
   },
-  "overlays": { "legend": true, "compass": true, "scaleBar": true, "title": true },
+  "overlays": { "scaleBar": true, "title": true },
   "layers": { "planes": true, "connections": true, "dims": true, "labels": true },
   "elements": [
     { "id": "dj-01", "type": "jurte", "x": 20, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Jurte 1", "color": "#c07f2e" },

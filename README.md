@@ -113,12 +113,12 @@ Dazu **CAD-typisch**:
   Panel; bei Jurten zusätzlich Eckstangen-Anzahl, Durchmesser und Seitenlänge. Doppelklick auf
   ein Element springt ins Beschriftungsfeld.
 - **Raster:** einstellbar in Metern (Standard 5 m); Zeichenfläche-Größe ebenfalls in Metern.
-- **Ansichten:** Raster, Legende, Nordpfeil, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar.
+- **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg – reines CAD).
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.
 - **Speichern/Laden:** als JSON (Speichern/Öffnen, Strg+S) oder benannt im Browser (Pläne…,
   localStorage); Autosave des aktuellen Stands.
 - **Export:** PNG und SVG (Vektor) sowie Drucken → PDF. Beim Druck wird die Konstruktion
-  automatisch auf eine A4-Seite (quer/hoch je nach Format) eingepasst – Legende, Nordpfeil,
+  automatisch auf eine A4-Seite (quer/hoch je nach Format) eingepasst –
   Maßstab und Titelblock sitzen am Seitenrand.
 - **Beispiele/Vorlagen:** „Beispiel“ lädt `examples/beispiel-jurtenburg.json` (Jurtenburg aus
   5 Jurten + Superjurte + Gigajurte mit Verbindungen), Befehl `beispiel dreier` lädt
@@ -161,7 +161,7 @@ podman run --rm -p 127.0.0.1:8000:8000 dodekagon
 - `js/symbols.js` – Jurten-Familie (n-Eck-Generator) + Annotationen (DOM-frei, getestet)
 - `js/model.js` – Konstruktionsmodell, Jurten-Snap (Seite/Ecke), Verbindungen, Stangenliste,
   Serialisierung, Undo-History (DOM-frei, getestet)
-- `js/render.js` – SVG-Rendering, Verbindungslinien, Legende/Maßstab/Nordpfeil, A4-Druck-Ansicht,
+- `js/render.js` – SVG-Rendering, Verbindungslinien, Maßstab/ A4-Druck-Ansicht,
   PNG/SVG-Export
 - `js/app.js` – UI, Pointer-Interaktion, Snap beim Platzieren/Verschieben
 - Konstruktionen sind JSON-Dateien (`examples/beispiel-jurtenburg.json`).

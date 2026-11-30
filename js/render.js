@@ -264,14 +264,6 @@ function renderElement(el, plan, k, view, opts = {}) {
   return hSvg(outer);
 }
 
-function compassNode(cx, cy, tp) {
-  return h('g', { class: 'compass' }, [
-    h('circle', { cx, cy, r: 22, fill: '#ffffff', 'fill-opacity': 0.85, stroke: '#666', 'stroke-width': 1 }),
-    h('polygon', { points: `${cx},${cy - 16} ${cx - 7},${cy + 10} ${cx},${cy + 4} ${cx + 7},${cy + 10}`, fill: '#d64545' }),
-    h('text', { x: cx, y: cy - 27, 'text-anchor': 'middle', 'font-size': tp * 0.95, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#333' }, ['N']),
-  ]);
-}
-
 function scaleBarNode(x, y, k, tp) {
   const candidates = [5, 10, 20, 25, 50, 100, 200, 500, 1000];
   let m = candidates[0];
@@ -286,29 +278,6 @@ function scaleBarNode(x, y, k, tp) {
   kids.push(h('text', { x, y: y + 7 + tp * 0.9, 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#111' }, ['0']));
   kids.push(h('text', { x: x + px, y: y + 7 + tp * 0.9, 'text-anchor': 'end', 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#111' }, [`${m} m`]));
   return h('g', { class: 'scalebar' }, kids);
-}
-
-function legendNode(plan, W, tp) {
-  const order = Object.keys(SYMBOLS);
-  const types = order.filter((t) => plan.elements.some((e) => e.type === t));
-  if (!types.length) return null;
-  const rowH = tp + 8;
-  const title = 'Legende';
-  let width = title.length * tp * 0.62 + 20;
-  for (const t of types) width = Math.max(width, SYMBOLS[t].label.length * tp * 0.62 + 52);
-  const height = rowH * (types.length + 1) + 12;
-  const gx = W - width - 14;
-  const gy = 14;
-  const kids = [h('rect', { x: gx, y: gy, width, height, rx: 6, fill: '#ffffff', 'fill-opacity': 0.88, stroke: '#c8c4b8', 'stroke-width': 1 })];
-  kids.push(h('text', { x: gx + 10, y: gy + 10 + tp * 0.8, 'font-size': tp, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#333' }, [title]));
-  types.forEach((t, i) => {
-    const sym = SYMBOLS[t];
-    const y = gy + 14 + rowH * (i + 1);
-    const s = 24 / Math.max(sym.defaultSize.w, sym.defaultSize.h, 1);
-    kids.push(h('g', { transform: `translate(${gx + 22} ${y + rowH / 2}) scale(${s})` }, sym.draw(h, { w: sym.defaultSize.w, h: sym.defaultSize.h, color: sym.color, label: '' })));
-    kids.push(h('text', { x: gx + 40, y: y + rowH / 2 + tp * 0.35, 'font-size': tp * 0.92, 'font-family': 'sans-serif', fill: '#222' }, [sym.label]));
-  });
-  return h('g', { class: 'legend' }, kids);
 }
 
 function titleNode(plan, W, H, tp) {
@@ -335,12 +304,7 @@ function renderOverlays(plan, W, H, k, view) {
   const tp = view.textPx || 14;
   const ov = plan.overlays || {};
   const kids = [];
-  if (ov.compass) kids.push(compassNode(52, 56, tp));
   if (ov.scaleBar) kids.push(scaleBarNode(26, H - 40, k, tp));
-  if (ov.legend) {
-    const lg = legendNode(plan, W, tp);
-    if (lg) kids.push(lg);
-  }
   if (ov.title) {
     const tt = titleNode(plan, W, H, tp);
     if (tt) kids.push(tt);
