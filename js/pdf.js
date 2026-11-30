@@ -2,6 +2,7 @@ import { h } from './spec.js';
 import { renderElement, dimsSpec } from './render.js';
 import { jurteConnections, isPlaneType } from './model.js';
 import { isJurteType } from './symbols.js';
+import { APP_VERSION } from './version.js';
 
 const MM = 2.83465;
 const SCALES = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
@@ -188,7 +189,7 @@ function buildPdf(pageW, pageH, ops, gsDefs, meta) {
   const stream = ops.join('\n');
   objects[6] = `<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`;
   gsDefs.forEach((d, i) => { objects[7 + i] = d; });
-  objects[7 + gsDefs.length] = `<< /Title (${pdfStr(meta.title || '')}) /Author (${pdfStr(meta.author || '')}) /Creator (Dodekagon) /Producer (Dodekagon) >>`;
+  objects[7 + gsDefs.length] = `<< /Title (${pdfStr(meta.title || '')}) /Author (${pdfStr(meta.author || '')}) /Creator (Dodekagon v${APP_VERSION}) /Producer (Dodekagon v${APP_VERSION}) >>`;
 
   let pdf = '%PDF-1.4\n';
   const offsets = [0];
@@ -238,7 +239,7 @@ function titleBlockNodes(plan, PW, PH, scaleText) {
   kids.push(label(colX[1] + 4, y0 + rows[1] + 8, 'BLATT'));
   kids.push(value(colX[1] + 4, y0 + rows[1] + 15, '1 / 1'));
   kids.push(label(colX[2] + 4, y0 + rows[0] + 8, 'WERKZEUG'));
-  kids.push(value(colX[2] + 4, y0 + rows[0] + 15, 'DODEKAGON', true));
+  kids.push(value(colX[2] + 4, y0 + rows[0] + 15, `DODEKAGON v${APP_VERSION}`.slice(0, 24), true));
   kids.push(label(colX[2] + 4, y0 + rows[1] + 8, 'FORMAT'));
   kids.push(value(colX[2] + 4, y0 + rows[1] + 15, PW > PH ? 'A4 quer' : 'A4 hoch'));
   return kids;

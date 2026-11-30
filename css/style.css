@@ -258,6 +258,17 @@ body {
 }
 #statusbar .hint { white-space: nowrap; }
 #status-measure { color: #f472b6; white-space: nowrap; }
+#status-version {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+#status-version:hover { color: var(--accent); background: var(--chrome-2); }
 #cmdline {
   flex: 0 1 380px;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;

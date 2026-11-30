@@ -3,6 +3,7 @@ import { isPlaneType } from './model.js';
 import { fmt } from './spec.js';
 import { execCommand } from './commands.js';
 import { buildPlanPdf } from './pdf.js';
+import { APP_NAME, APP_VERSION } from './version.js';
 import * as M from './model.js';
 import * as R from './render.js';
 
@@ -1339,6 +1340,11 @@ function bindToolbar() {
     syncModeButtons();
     toast(`Ortho: ${orthoOn ? 'an (nur achsenparallel)' : 'aus'}`);
   });
+  const sv = $('#status-version');
+  sv.textContent = `v${APP_VERSION}`;
+  sv.addEventListener('click', () => {
+    toast(`${APP_NAME} v${APP_VERSION} – Jurten-/Schwarzzelt-Konstruktions-Tool · ${window.location.origin}${window.location.pathname}`);
+  });
   $('#menubar').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-cmd]');
     if (!b) return;
@@ -1478,6 +1484,7 @@ function commandActions() {
     alle: () => selectAll(),
     undo: () => { undo(); return { ok: true, message: 'Rückgängig' }; },
     redo: () => { redo(); return { ok: true, message: 'Wiederholen' }; },
+    version: () => ({ ok: true, message: `${APP_NAME} v${APP_VERSION} – Jurten-/Schwarzzelt-Konstruktions-Tool` }),
     wiki: () => {
       window.open('https://wiki.jurtenland.eu/wiki/Hauptseite', '_blank', 'noopener');
       return { ok: true, message: 'Jurtenland-Wiki geöffnet' };

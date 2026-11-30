@@ -126,6 +126,10 @@ Dazu:
   Entf löschen · Strg+Z/Y rückgängig/wiederholen (Buttons zeigen aktiv/inaktiv) · Strg+S speichern ·
   Ziffern 1–9 Palette-Werkzeug · `/` Befehlszeile · Esc Abbruch · Mausrad = Zoom (Klick auf die
   Zoom-Anzeige = 100 %) · mittlere Maustaste/Leertaste = Pan.
+- **Version:** Anzeige rechts in der Statusleiste (Klick = Info-Toast), Menü **Hilfe → „Über
+  Dodekagon / Version“**, Befehl `version` in der Befehlszeile; steht außerdem im PDF-Titelblock
+  (WERKZEUG) und in den PDF-Metadaten (Creator/Producer). Zentrale Quelle: `js/version.js` –
+  `APP_VERSION` muss zu `"version"` in `package.json` passen (wird in `test/version.test.js` geprüft).
 - **Raster:** einstellbar in Metern (Standard 5 m); Zeichenfläche-Größe ebenfalls in Metern.
 - **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg).
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.

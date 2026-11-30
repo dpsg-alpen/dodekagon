@@ -16,7 +16,7 @@ function mockActions() {
       zoomPct: rec('zoomPct'), zoomFit: rec('zoomFit'), ansicht: rec('ansicht'), ebene: rec('ebene'),
       messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
       loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
-      kopieren: rec('kopieren'), einfuegen: rec('einfuegen'), alle: rec('alle'),
+      kopieren: rec('kopieren'), einfuegen: rec('einfuegen'), alle: rec('alle'), version: rec('version'),
       stangenlisteCopy: rec('stangenlisteCopy'),
       wiki: rec('wiki'),
     },
@@ -110,4 +110,13 @@ test('kopieren/einfuegen/alle werden durchgereicht', () => {
   execCommand('paste', actions);
   execCommand('alle', actions);
   assert.deepEqual(calls, [['kopieren'], ['kopieren'], ['einfuegen'], ['einfuegen'], ['alle']]);
+});
+
+test('version/ueber ruft die Version-Action', () => {
+  const { calls, actions } = mockActions();
+  const r = execCommand('version', actions);
+  execCommand('ueber', actions);
+  execCommand('about', actions);
+  assert.deepEqual(calls, [['version'], ['version'], ['version']]);
+  assert.ok(r.ok);
 });

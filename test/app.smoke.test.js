@@ -242,4 +242,15 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   // UX: Redo-Button nach Undo aktiv
   key('z', { ctrlKey: true });
   assert.ok(!document.querySelector('#btn-redo').disabled, 'Redo-Button nach Undo nicht aktiv');
+
+  // Version: Statusleiste, Hilfe-Menü, Befehlszeile
+  const sv = document.querySelector('#status-version');
+  assert.ok(/^v\d+\.\d+\.\d+$/.test(sv.textContent.trim()), `Versionsanzeige in Statusleiste fehlt: „${sv.textContent}“`);
+  sv.click();
+  assert.ok(document.querySelector('#toast').textContent.includes(sv.textContent.trim()), 'Klick auf Version zeigt keinen Toast');
+  assert.ok(document.querySelector('#menubar button[data-cmd="version"]'), 'Hilfe-Menü: Versionseintrag fehlt');
+  const cmdV = document.querySelector('#cmdline');
+  cmdV.value = 'version';
+  cmdV.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.ok(document.querySelector('#toast').textContent.includes(sv.textContent.trim()), 'Befehl „version“ zeigt Version nicht an');
 });

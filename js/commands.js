@@ -21,6 +21,7 @@ export const COMMANDS = [
   { name: 'alle', aliases: ['auswaehlen', 'select'], desc: 'Alle Elemente auswählen (Strg+A)' },
   { name: 'undo', aliases: ['zurueck'], desc: 'Rückgängig (Strg+Z)' },
   { name: 'redo', aliases: ['wiederholen'], desc: 'Wiederholen (Strg+Y)' },
+  { name: 'version', aliases: ['ueber', 'about'], desc: 'Programmversion anzeigen' },
   { name: 'wiki', desc: 'Jurtenland-Wiki im Browser öffnen' },
 ];
 
@@ -72,6 +73,7 @@ export function execCommand(line, actions) {
     case 'alle': case 'auswaehlen': case 'select': return actions.alle();
     case 'undo': case 'zurueck': return actions.undo();
     case 'redo': case 'wiederholen': return actions.redo();
+    case 'version': case 'ueber': case 'about': return actions.version();
     case 'wiki': return actions.wiki();
     default:
       return say(false, `Unbekannter Befehl „${cmd}“ – „hilfe“ zeigt alle Befehle`);

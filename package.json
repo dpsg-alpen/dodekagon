@@ -1,7 +1,7 @@
 {
   "name": "dodekagon",
-  "version": "0.1.0",
-  "description": "Jurten-/Schwarzzelt-Konstruktions-Tool: Jurtenburgen planen mit Snap an Eckstangen, Stangenliste, Export als PNG/SVG/PDF/JSON",
+  "version": "1.0.0",
+  "description": "Dodekagon – Jurten-/Schwarzzelt-Konstruktions-Tool: Jurtenburgen planen mit Snap an Eckstangen, Stückliste, Export als DIN-PDF/JSON",
   "type": "module",
   "private": true,
   "scripts": {
