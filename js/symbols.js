@@ -59,12 +59,6 @@ export const SYMBOLS = {
       return [h('rect', { x: -el.w / 2, y: -el.h / 2, width: el.w, height: el.h, ...shape(el) })];
     },
   },
-  kreis: {
-    label: 'Kreis', category: 'markierung', defaultSize: { w: 8, h: 8 }, color: '#90a4ae',
-    draw(h, el) {
-      return [h('circle', { cx: 0, cy: 0, r: Math.min(el.w, el.h) / 2, ...shape(el) })];
-    },
-  },
   pfeil: {
     label: 'Pfeil', category: 'markierung', defaultSize: { w: 12, h: 1.5 }, color: '#d64545',
     draw(h, el) {

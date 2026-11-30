@@ -30,7 +30,7 @@ export function renderInto(svg, plan, view, W, H, opts = {}) {
     if (conns.length) {
       world.appendChild(hSvg(h('g', { id: 'connections', 'pointer-events': 'none' }, conns.map((c) => h('line', {
         x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2,
-        stroke: c.kind === 'edge' ? '#6b4fa0' : '#999',
+        stroke: c.kind === 'edge' ? '#9d86e0' : '#777777',
         'stroke-width': c.kind === 'edge' ? 0.5 : 0.25,
         'stroke-dasharray': c.kind === 'corner' ? '1 0.8' : 'none',
         'stroke-linecap': 'round',
@@ -61,7 +61,7 @@ export function dimsSpec(el, k) {
   const step = 360 / n;
   const fs = Math.max(12.6 / (k || 14), 1.2);
   const nodes = [];
-  const dimCol = '#2563eb';
+  const dimCol = '#5eb1ff';
   const y = el.y + r + 4;
   nodes.push(h('line', { x1: el.x - r, y1: y, x2: el.x + r, y2: y, stroke: dimCol, 'stroke-width': 0.22 }));
   nodes.push(h('line', { x1: el.x - r, y1: y - 1, x2: el.x - r, y2: y + 1, stroke: dimCol, 'stroke-width': 0.22 }));
@@ -85,19 +85,19 @@ export function dimsSpec(el, k) {
 
 function dimLineH(x1, y1, x2, label, fs) {
   return [
-    h('line', { x1, y1, x2, y2: y1, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('line', { x1, y1: y1 - 0.7, x2: x1, y2: y1 + 0.7, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('line', { x1: x2, y1: y1 - 0.7, x2, y2: y1 + 0.7, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('text', { x: (x1 + x2) / 2, y: y1 + 1.6, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#2563eb' }, [label]),
+    h('line', { x1, y1, x2, y2: y1, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('line', { x1, y1: y1 - 0.7, x2: x1, y2: y1 + 0.7, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('line', { x1: x2, y1: y1 - 0.7, x2, y2: y1 + 0.7, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('text', { x: (x1 + x2) / 2, y: y1 + 1.6, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff' }, [label]),
   ];
 }
 
 function dimLineV(x, y1, y2, label, fs) {
   return [
-    h('line', { x1: x, y1, x2: x, y2, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('line', { x1: x - 0.7, y1, x2: x + 0.7, y2: y1, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('line', { x1: x - 0.7, y1: y2, x2: x + 0.7, y2, stroke: '#2563eb', 'stroke-width': 0.15 }),
-    h('text', { x: x - 1, y: (y1 + y2) / 2, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#2563eb', transform: `rotate(-90 ${x - 1} ${(y1 + y2) / 2})` }, [label]),
+    h('line', { x1: x, y1, x2: x, y2, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('line', { x1: x - 0.7, y1, x2: x + 0.7, y2: y1, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('line', { x1: x - 0.7, y1: y2, x2: x + 0.7, y2, stroke: '#5eb1ff', 'stroke-width': 0.15 }),
+    h('text', { x: x - 1, y: (y1 + y2) / 2, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#5eb1ff', transform: `rotate(-90 ${x - 1} ${(y1 + y2) / 2})` }, [label]),
   ];
 }
 
@@ -117,7 +117,7 @@ export function sideViewSpec(el, planes = []) {
   const col = el.color;
   const fs = 1.7;
   const nodes = [];
-  nodes.push(h('line', { x1: 0.5, y1: groundY, x2: W - 0.5, y2: groundY, stroke: '#555', 'stroke-width': 0.2 }));
+  nodes.push(h('line', { x1: 0.5, y1: groundY, x2: W - 0.5, y2: groundY, stroke: '#8a8f98', 'stroke-width': 0.2 }));
   if (planes.length) {
     const p = planes[0];
     const depth = Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5;
@@ -125,7 +125,7 @@ export function sideViewSpec(el, planes = []) {
       points: `${cx + r},${eaveY} ${cx + r + depth},${groundY} ${cx + r},${groundY}`,
       fill: p.color, 'fill-opacity': 0.45, stroke: p.color, 'stroke-width': 0.2,
     }));
-    nodes.push(h('text', { x: cx + r + depth / 2 + 0.3, y: (eaveY + groundY) / 2 + 0.6, 'font-size': fs, 'font-family': 'sans-serif', fill: '#3a3128' }, ['Seitenplane']));
+    nodes.push(h('text', { x: cx + r + depth / 2 + 0.3, y: (eaveY + groundY) / 2 + 0.6, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
   }
   nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 0.35 }));
   nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 0.35 }));
@@ -134,15 +134,15 @@ export function sideViewSpec(el, planes = []) {
   for (const t of [0.33, 0.66]) {
     nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 0.14, 'stroke-opacity': 0.5 }));
   }
-  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#333', 'stroke-width': 0.25, 'stroke-dasharray': '0.6 0.4' }));
+  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 0.25, 'stroke-dasharray': '0.6 0.4' }));
   nodes.push(...dimLineH(cx - r, groundY + 1.4, cx + r, `Ø ${fmt(d, 1)} m`, fs));
   nodes.push(...dimLineV(1.4, groundY, apexY, `H ${fmt(hgt, 2)} m`, fs));
   nodes.push(...dimLineV(cx + r + 2.2, eaveY, apexY, `Δ ${fmt(delta, 2)} m`, fs));
-  nodes.push(h('circle', { cx, cy: apexY, r: (spec.rauchloch * d) / spec.d / 2, fill: '#fff', stroke: '#333', 'stroke-width': 0.2 }));
-  nodes.push(h('text', { x: cx + 0.5, y: apexY + 1.4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} mm`]));
-  nodes.push(h('text', { x: cx - r - 0.5, y: eaveY + 1.2, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wall, 2)} m)`]));
-  nodes.push(h('text', { x: cx + r + 0.5, y: (eaveY + apexY) / 2 - 1, 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Dachneigung ${spec.dachneigung}°`]));
-  nodes.push(h('text', { x: cx, y: H - 0.5, 'text-anchor': 'middle', 'font-size': 2.1, 'font-family': 'sans-serif', fill: '#222' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  nodes.push(h('circle', { cx, cy: apexY, r: (spec.rauchloch * d) / spec.d / 2, fill: '#e8eaf0', stroke: '#c8ccd4', 'stroke-width': 0.2 }));
+  nodes.push(h('text', { x: cx + 0.5, y: apexY + 1.4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} mm`]));
+  nodes.push(h('text', { x: cx - r - 0.5, y: eaveY + 1.2, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wall, 2)} m)`]));
+  nodes.push(h('text', { x: cx + r + 0.5, y: (eaveY + apexY) / 2 - 1, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${spec.dachneigung}°`]));
+  nodes.push(h('text', { x: cx, y: H - 0.5, 'text-anchor': 'middle', 'font-size': 2.1, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
   return { W, H, nodes };
 }
 
@@ -156,7 +156,7 @@ export function explodedSpec(el, plan) {
   const W = 36;
   const H = parts.length * rowH + 7;
   const nodes = [];
-  nodes.push(h('text', { x: W / 2, y: 2.6, 'text-anchor': 'middle', 'font-size': 2.2, 'font-family': 'sans-serif', fill: '#222' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  nodes.push(h('text', { x: W / 2, y: 2.6, 'text-anchor': 'middle', 'font-size': 2.2, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
   const scale = 2;
   parts.forEach((p, i) => {
     const y = 6 + i * rowH;
@@ -164,10 +164,10 @@ export function explodedSpec(el, plan) {
       const wpx = Math.max(p.length * scale, 2);
       const hpx = Math.max((p.width || 1.5) * scale, 1);
       nodes.push(h('rect', { x: 3, y: y - hpx, width: wpx, height: hpx, fill: '#9e8b6e', 'fill-opacity': 0.5, stroke: '#7a6a53', 'stroke-width': 0.2 }));
-      nodes.push(h('text', { x: 3 + wpx + 1.5, y: y - hpx / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#222' }, [`${p.count}× ${p.kind} – ${fmt(p.area, 2)} m² (${fmt(p.length, 2)} × ${fmt(p.width || 1.5, 1)} m)`]));
+      nodes.push(h('text', { x: 3 + wpx + 1.5, y: y - hpx / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.area, 2)} m² (${fmt(p.length, 2)} × ${fmt(p.width || 1.5, 1)} m)`]));
     } else {
-      nodes.push(h('line', { x1: 4, y1: y, x2: 4, y2: y - p.length * scale, stroke: '#444', 'stroke-width': 0.35, 'stroke-linecap': 'round' }));
-      nodes.push(h('text', { x: 7, y: y - (p.length * scale) / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#222' }, [`${p.count}× ${p.kind} – ${fmt(p.length, 2)} m`]));
+      nodes.push(h('line', { x1: 4, y1: y, x2: 4, y2: y - p.length * scale, stroke: '#9aa0aa', 'stroke-width': 0.35, 'stroke-linecap': 'round' }));
+      nodes.push(h('text', { x: 7, y: y - (p.length * scale) / 2 + 0.6, 'font-size': 1.8, 'font-family': 'sans-serif', fill: '#d6d9de' }, [`${p.count}× ${p.kind} – ${fmt(p.length, 2)} m`]));
     }
   });
   return { W, H, nodes };
@@ -178,8 +178,8 @@ export function renderSpecial(svg, mode, el, plan, W, H) {
   svg.replaceChildren();
   if (!el) {
     svg.appendChild(hSvg(h('g', {}, [
-      h('rect', { x: 0, y: 0, width: W, height: H, fill: '#f8f6f0' }),
-      h('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 18, 'font-family': 'sans-serif', fill: '#666' }, ['Jurte auswählen oder platzieren…']),
+      h('rect', { x: 0, y: 0, width: W, height: H, fill: '#17181b' }),
+      h('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', 'font-size': 18, 'font-family': 'sans-serif', fill: '#8a8f98' }, ['Jurte auswählen oder platzieren…']),
     ])));
     return;
   }
@@ -187,7 +187,7 @@ export function renderSpecial(svg, mode, el, plan, W, H) {
   const spec = mode === 'side' ? sideViewSpec(el, planes) : explodedSpec(el, plan);
   svg.setAttribute('viewBox', `0 0 ${spec.W} ${spec.H}`);
   svg.appendChild(hSvg(h('g', { id: 'special' }, [
-    h('rect', { x: 0, y: 0, width: spec.W, height: spec.H, fill: '#f8f6f0' }),
+    h('rect', { x: 0, y: 0, width: spec.W, height: spec.H, fill: '#17181b' }),
     ...spec.nodes,
   ])));
 }
@@ -196,16 +196,16 @@ function renderPlanArea(plan) {
   const kids = [
     h('rect', {
       x: 0, y: 0, width: plan.width, height: plan.height,
-      fill: '#f8f6f0',
-      stroke: '#8a8a8a', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'data-bg': '1',
+      fill: '#17181b',
+      stroke: '#3a3d44', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'data-bg': '1',
     }),
   ];
   if (plan.showGrid && plan.gridSize > 0) {
     for (let x = plan.gridSize; x < plan.width; x += plan.gridSize) {
-      kids.push(h('line', { x1: x, y1: 0, x2: x, y2: plan.height, stroke: '#d8d4c8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+      kids.push(h('line', { x1: x, y1: 0, x2: x, y2: plan.height, stroke: '#26282e', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
     }
     for (let y = plan.gridSize; y < plan.height; y += plan.gridSize) {
-      kids.push(h('line', { x1: 0, y1: y, x2: plan.width, y2: y, stroke: '#d8d4c8', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+      kids.push(h('line', { x1: 0, y1: y, x2: plan.width, y2: y, stroke: '#26282e', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
     }
   }
   return hSvg(h('g', { id: 'plan-area' }, kids));
@@ -238,7 +238,7 @@ function renderElement(el, plan, k, view, opts = {}) {
         class: 'el-label', 'pointer-events': 'none',
         transform: `translate(${cx} ${cy}) scale(${1 / k})`,
         'text-anchor': 'middle', 'dominant-baseline': 'central',
-        'font-size': tp * 0.9, 'font-family': 'sans-serif', fill: '#3a3128',
+        'font-size': tp * 0.9, 'font-family': 'sans-serif', fill: '#c9c2b4',
       }, [el.label]));
     }
     return hSvg(g);
@@ -258,7 +258,7 @@ function renderElement(el, plan, k, view, opts = {}) {
       'dominant-baseline': centered ? 'central' : 'hanging',
       'font-size': centered ? tp * 1.25 : tp,
       'font-family': 'sans-serif',
-      fill: '#1f2937',
+      fill: '#d6d9de',
     }, [el.label]));
   }
   return hSvg(outer);
@@ -273,10 +273,10 @@ function scaleBarNode(x, y, k, tp) {
   const seg = px / segments;
   const kids = [];
   for (let i = 0; i < segments; i++) {
-    kids.push(h('rect', { x: x + i * seg, y, width: seg, height: 7, fill: i % 2 ? '#fff' : '#111', stroke: '#111', 'stroke-width': 1 }));
+    kids.push(h('rect', { x: x + i * seg, y, width: seg, height: 7, fill: i % 2 ? '#e8eaf0' : '#17181b', stroke: '#8a8f98', 'stroke-width': 1 }));
   }
-  kids.push(h('text', { x, y: y + 7 + tp * 0.9, 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#111' }, ['0']));
-  kids.push(h('text', { x: x + px, y: y + 7 + tp * 0.9, 'text-anchor': 'end', 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#111' }, [`${m} m`]));
+  kids.push(h('text', { x, y: y + 7 + tp * 0.9, 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#e8eaf0' }, ['0']));
+  kids.push(h('text', { x: x + px, y: y + 7 + tp * 0.9, 'text-anchor': 'end', 'font-size': tp * 0.8, 'font-family': 'sans-serif', fill: '#e8eaf0' }, [`${m} m`]));
   return h('g', { class: 'scalebar' }, kids);
 }
 
@@ -288,13 +288,13 @@ function titleNode(plan, W, H, tp) {
   const height = lines.length * (tp + 6) + 12;
   const gx = W - width - 14;
   const gy = H - height - 14;
-  const kids = [h('rect', { x: gx, y: gy, width, height, rx: 6, fill: '#ffffff', 'fill-opacity': 0.88, stroke: '#c8c4b8', 'stroke-width': 1 })];
+  const kids = [h('rect', { x: gx, y: gy, width, height, rx: 6, fill: '#ffffff', 'fill-opacity': 0.88, stroke: '#3a3d44', 'stroke-width': 1 })];
   lines.forEach((l, i) => {
     kids.push(h('text', {
       x: gx + 12, y: gy + 12 + tp * 0.85 + i * (tp + 6),
       'font-size': i === 0 ? tp * 1.05 : tp * 0.9,
       'font-weight': i === 0 ? 'bold' : 'normal',
-      'font-family': 'sans-serif', fill: '#222',
+      'font-family': 'sans-serif', fill: '#d6d9de',
     }, [l]));
   });
   return h('g', { class: 'titleblock' }, kids);

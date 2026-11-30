@@ -32,7 +32,7 @@ export function execCommand(line, actions) {
   const say = (ok, message) => ({ ok, message });
 
   if (['?', 'help', 'hilfe'].includes(cmd)) {
-    return say(true, 'Befehle: ' + COMMANDS.map((c) => c.name + (c.args ? ` ${c.args}` : '')).join(' · ') + ' – sowie alle Symbolnamen (jurte, superjurte, gigajurte, seitenplane, doppelplane, text, pfeil, feld, kreis) zum Platzieren');
+    return say(true, 'Befehle: ' + COMMANDS.map((c) => c.name + (c.args ? ` ${c.args}` : '')).join(' · ') + ' – sowie alle Symbolnamen (kohte, jurte, superjurte, gigajurte, seitenplane, doppelplane, abdeckplane, text, pfeil, feld, dreieck) zum Platzieren');
   }
   if (SYMBOLS[cmd]) return actions.place(cmd);
   switch (cmd) {

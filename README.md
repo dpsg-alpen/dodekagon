@@ -64,6 +64,12 @@ Die Sidebar zeigt live die **Konstruktions-Stangenliste**: Summe der Eck-, Mitte
 Dachstangen, Grundfläche, Ausdehnung (Bounding Box) und Anzahl der Verbindungen – plus eine
 Jurtenliste (Typ, Stangenanzahl, Seitenlänge, Belegung/Beschriftung).
 
+## Design
+
+Dark-CAD-Theme: dunkles Chrome (Toolbar/Panels), dunkles Zeichen-Canvas mit feinem Raster,
+blaue Akzente (Auswahl, Fadenkreuz, Fang), monospace Befehlszeile. Reines CAD – ohne
+Karten-Overlays wie Nordpfeil/Legende; Maßstab und Titelblock erscheinen im Druck/PDF.
+
 ## CAD-Features
 
 - **Fadenkreuz-Cursor** folgt der Maus im Grundriss; Koordinaten live in der Statusleiste

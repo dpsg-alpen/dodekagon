@@ -43,9 +43,10 @@ test('Jurtenfamilie: Kohte 4,1m/4, Jurte 6m/12, Superjurte 8m/16, Gigajurte 9m/1
 });
 
 test('Palette ist auf Jurten-Konstruktion reduziert', () => {
-  for (const t of ['kohte', 'jurte', 'superjurte', 'gigajurte', 'seitenplane', 'doppelplane', 'abdeckplane', 'dreieck', 'text', 'pfeil', 'feld', 'kreis']) {
+  for (const t of ['kohte', 'jurte', 'superjurte', 'gigajurte', 'seitenplane', 'doppelplane', 'abdeckplane', 'dreieck', 'text', 'pfeil', 'feld']) {
     assert.ok(SYMBOLS[t], `Symbol fehlt: ${t}`);
   }
+  assert.ok(!SYMBOLS.kreis, 'Kreis-Symbol soll entfernt sein (redundant zur Jurte)');
   for (const t of ['zelt', 'kohtenplatz', 'lagerfeuer', 'buehne', 'kueche', 'sanitaer', 'see', 'wald', 'weg', 'eingang', 'parkplatz', 'absperrung']) {
     assert.ok(!SYMBOLS[t], `Lageplan-Symbol soll entfernt sein: ${t}`);
   }
