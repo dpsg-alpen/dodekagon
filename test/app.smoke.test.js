@@ -277,4 +277,20 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   vm.value = 'plan';
   vm.dispatchEvent(new window.Event('change'));
   assert.ok(svg.querySelector('#world'), 'Grundriss nach Sonderansichten nicht wieder da');
+
+  // Seitenansicht mit mehreren Jurten: Uebersicht zeigt ALLE Jurten, Klick waehlt einzelne aus
+  key('Escape'); // Auswahl leeren -> Uebersicht
+  vm.value = 'side';
+  vm.dispatchEvent(new window.Event('change'));
+  const multiGroups = svg.querySelectorAll('#special g[data-jurte-id]');
+  assert.ok(multiGroups.length >= 2, `Seitenansicht soll alle Jurten zeigen, zeigt ${multiGroups.length}`);
+  assert.ok(svg.textContent.includes('Jurten'), 'Uebersichts-Titel „Seitenansicht – n Jurten“ fehlt');
+  const firstJ = svg.querySelector('#special g[data-jurte-id]');
+  firstJ.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }));
+  assert.ok(svg.textContent.includes('Seitenansicht – Jurte'), 'Klick auf Jurte in Seitenansicht waehlt nicht die Einzelansicht');
+  key('Escape');
+  assert.ok(svg.querySelectorAll('#special g[data-jurte-id]').length >= 2, 'Nach Esc soll wieder die Uebersicht kommen');
+  vm.value = 'plan';
+  vm.dispatchEvent(new window.Event('change'));
+  assert.ok(svg.querySelector('#world'), 'Grundriss nach Seitenansicht-Uebersicht nicht wieder da');
 });

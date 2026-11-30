@@ -108,26 +108,46 @@ function dimLineV(x, y1, y2, label, fs, sw = 0.15) {
 // Sonderansichten (Seitenansicht/Explosion) werden in Pixeln gerechnet (S = px pro Meter),
 // damit Geometrie und Text vernuenftige Proportionen haben; das SVG skaliert per
 // preserveAspectRatio automatisch auf die verfuegbare Zeichenflaeche.
-export function sideViewSpec(el, planes = []) {
-  const S = 60; // px pro Meter
+
+// Profil einer Jurte (Waende, Dach, Speichen, Mittelstange, Rauchloch) in px.
+// cx/groundY = Mittelpunkt auf Bodenlinie. Rauchloch als dunkle Oeffnung (nicht weisser Kreis).
+function jurteProfile(el, cx, groundY, S) {
   const d = Math.min(el.w, el.h);
   const r = (d / 2) * S;
   const spec = jurteSpec(el.type);
   const wallM = wallHeight(el);
   const deltaM = (spec.delta * d) / spec.d;
   const hgtM = jurteHeight(el.type, d);
-  const wall = wallM * S;
-  const hgt = hgtM * S;
+  const eaveY = groundY - wallM * S;
+  const apexY = groundY - hgtM * S;
+  const col = el.color;
+  const nodes = [];
+  nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx - r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx + r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  for (const t of [0.33, 0.66]) {
+    nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 1.2, 'stroke-opacity': 0.5 }));
+  }
+  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 2, 'stroke-dasharray': '9 7' }));
+  nodes.push(h('circle', {
+    cx, cy: apexY, r: ((spec.rauchloch * d) / spec.d / 2) * S,
+    fill: '#0f1013', stroke: '#e8eaf0', 'stroke-width': 1.5, 'stroke-dasharray': '4 3',
+  }));
+  return { nodes, d, r, eaveY, apexY, wallM, deltaM, hgtM, spec };
+}
+
+export function sideViewSpec(el, planes = []) {
+  const S = 60; // px pro Meter
   const padX = 130;
   const padT = 64;
   const padB = 76;
-  const W = Math.round(d * S + 2 * padX);
-  const H = Math.round(hgt + padT + padB);
+  const m0 = jurteProfile(el, 0, 0, S);
+  const W = Math.round(m0.d * S + 2 * padX);
+  const H = Math.round(m0.hgtM * S + padT + padB);
   const groundY = H - padB;
   const cx = W / 2;
-  const eaveY = groundY - wall;
-  const apexY = groundY - hgt;
-  const col = el.color;
+  const prof = jurteProfile(el, cx, groundY, S);
   const fs = 13;
   const fsDim = 12;
   const fsTitle = 18;
@@ -137,27 +157,57 @@ export function sideViewSpec(el, planes = []) {
     const p = planes[0];
     const depth = (Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5) * S;
     nodes.push(h('polygon', {
-      points: `${cx + r},${eaveY} ${cx + r + depth},${groundY} ${cx + r},${groundY}`,
+      points: `${cx + prof.r},${prof.eaveY} ${cx + prof.r + depth},${groundY} ${cx + prof.r},${groundY}`,
       fill: p.color, 'fill-opacity': 0.45, stroke: p.color, 'stroke-width': 2,
     }));
-    nodes.push(h('text', { x: cx + r + depth / 2 + 8, y: (eaveY + groundY) / 2 + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
+    nodes.push(h('text', { x: cx + prof.r + depth / 2 + 8, y: (prof.eaveY + groundY) / 2 + 5, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Seitenplane']));
   }
-  nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx - r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx + r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
-  for (const t of [0.33, 0.66]) {
-    nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 1.2, 'stroke-opacity': 0.5 }));
-  }
-  nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 2, 'stroke-dasharray': '9 7' }));
-  nodes.push(...dimLineH(cx - r, groundY + 28, cx + r, `Ø ${fmt(d, 1)} m`, fsDim, 1.2));
-  nodes.push(...dimLineV(52, groundY, apexY, `H ${fmt(hgtM, 2)} m`, fsDim, 1.2));
-  nodes.push(...dimLineV(cx + r + 48, eaveY, apexY, `Δ ${fmt(deltaM, 2)} m`, fsDim, 1.2));
-  nodes.push(h('circle', { cx, cy: apexY, r: ((spec.rauchloch * d) / spec.d / 2) * S, fill: '#e8eaf0', stroke: '#c8ccd4', 'stroke-width': 1.5 }));
-  nodes.push(h('text', { x: cx + 12, y: apexY + 24, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} m`]));
-  nodes.push(h('text', { x: cx - r - 12, y: eaveY + 18, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wallM, 2)} m)`]));
-  nodes.push(h('text', { x: cx + r + 12, y: (eaveY + apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${spec.dachneigung}°`]));
+  nodes.push(...prof.nodes);
+  nodes.push(...dimLineH(cx - prof.r, groundY + 28, cx + prof.r, `Ø ${fmt(prof.d, 1)} m`, fsDim, 1.2));
+  nodes.push(...dimLineV(52, groundY, prof.apexY, `H ${fmt(prof.hgtM, 2)} m`, fsDim, 1.2));
+  nodes.push(...dimLineV(cx + prof.r + 48, prof.eaveY, prof.apexY, `Δ ${fmt(prof.deltaM, 2)} m`, fsDim, 1.2));
+  nodes.push(h('text', { x: cx + 12, y: prof.apexY + 24, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((prof.spec.rauchloch * prof.d) / prof.spec.d, 2)} m`]));
+  nodes.push(h('text', { x: cx - prof.r - 12, y: prof.eaveY + 18, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(prof.wallM, 2)} m)`]));
+  nodes.push(h('text', { x: cx + prof.r + 12, y: (prof.eaveY + prof.apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${prof.spec.dachneigung}°`]));
   nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  return { W, H, nodes };
+}
+
+// Seitenansicht aller Jurten nebeneinander (Uebersicht); jede Jurte ist anklickbar (data-jurte-id).
+export function sideViewMultiSpec(jurtas, plan) {
+  const S = 60;
+  const gap = 80;
+  const padX = 90;
+  const padT = 72;
+  const padB = 100;
+  const sorted = [...jurtas].sort((a, b) => a.x - b.x || a.y - b.y);
+  const items = sorted.map((el) => ({ el, prof: jurteProfile(el, 0, 0, S) }));
+  const groundW = items.reduce((a, it) => a + it.prof.d * S, 0) + gap * (items.length - 1);
+  const maxH = Math.max(...items.map((it) => it.prof.hgtM * S));
+  const W = Math.round(groundW + 2 * padX);
+  const H = Math.round(maxH + padT + padB);
+  const groundY = H - padB;
+  const fs = 12;
+  const fsDim = 11;
+  const fsTitle = 18;
+  const nodes = [];
+  nodes.push(h('line', { x1: 14, y1: groundY, x2: W - 14, y2: groundY, stroke: '#8a8f98', 'stroke-width': 2 }));
+  let x = padX;
+  let tallest = items[0];
+  for (const it of items) {
+    const cx = x + (it.prof.d * S) / 2;
+    it.cx = cx;
+    if (it.prof.hgtM > tallest.prof.hgtM) tallest = it;
+    nodes.push(h('g', { 'data-jurte-id': it.el.id, cursor: 'pointer' }, jurteProfile(it.el, cx, groundY, S).nodes));
+    nodes.push(h('text', {
+      x: cx, y: groundY - it.prof.hgtM * S - 10, 'text-anchor': 'middle',
+      'font-size': fs, 'font-family': 'sans-serif', fill: '#d6d9de', 'pointer-events': 'none',
+    }, [`${SYMBOLS[it.el.type].label}${it.el.label ? ` – ${it.el.label}` : ''}`]));
+    nodes.push(...dimLineH(cx - it.prof.r, groundY + 26, cx + it.prof.r, `Ø ${fmt(it.prof.d, 1)} m`, fsDim, 1.2));
+    x += it.prof.d * S + gap;
+  }
+  nodes.push(...dimLineV(46, groundY, groundY - tallest.prof.hgtM * S, `H ${fmt(tallest.prof.hgtM, 2)} m`, fsDim, 1.2));
+  nodes.push(h('text', { x: W / 2, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${items.length} Jurten (Klick auf eine Jurte wählt sie einzeln aus)`]));
   return { W, H, nodes };
 }
 
@@ -209,7 +259,11 @@ export function renderSpecial(svg, mode, el, plan, W, H) {
     return;
   }
   const planes = plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id);
-  const spec = mode === 'side' ? sideViewSpec(el, planes) : explodedSpec(el, plan);
+  const spec = mode === 'side'
+    ? sideViewSpec(el, planes)
+    : mode === 'side-multi'
+      ? sideViewMultiSpec(plan.elements.filter((e) => isJurteType(e.type)), plan)
+      : explodedSpec(el, plan);
   svg.setAttribute('viewBox', `0 0 ${spec.W} ${spec.H}`);
   svg.appendChild(hSvg(h('g', { id: 'special' }, [
     h('rect', { x: 0, y: 0, width: spec.W, height: spec.H, fill: '#17181b' }),

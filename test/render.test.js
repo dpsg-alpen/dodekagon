@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { printView, sideViewSpec, explodedSpec, dimsSpec } from '../js/render.js';
+import { printView, sideViewSpec, sideViewMultiSpec, explodedSpec, dimsSpec } from '../js/render.js';
 import { createPlan, addElement, addPlane, explodedParts, jurteHeight, roofSlopeLength, WALL_HEIGHT } from '../js/model.js';
 
 test('printView: A4 quer bei breiten Plaenen, Plan seitenfuellend zentriert', () => {
@@ -55,6 +55,31 @@ test('sideViewSpec: enthaelt Dach, Mittelstange, Bemaßung', () => {
   assert.ok(s.nodes.some((n) => n.tag === 'line'), 'Stangen fehlen');
   const withPlane = sideViewSpec(j, [addPlane(p, 'seitenplane', j, 56, 50)]);
   assert.ok(withPlane.nodes.some((n) => n.tag === 'polygon'), 'Seitenplane fehlt in Seitenansicht');
+});
+
+test('sideViewSpec: Rauchloch ist dunkle Oeffnung, kein weisser Kreis', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const s = sideViewSpec(j, []);
+  const circles = s.nodes.filter((n) => n.tag === 'circle');
+  assert.equal(circles.length, 1, 'genau ein Rauchloch-Kreis erwartet');
+  assert.equal(circles[0].attrs.fill, '#0f1013', 'Rauchloch muss dunkel gefuellt sein');
+  assert.ok(Number(circles[0].attrs.r) > 0, 'Rauchloch-Radius fehlt');
+});
+
+test('sideViewMultiSpec: alle Jurten nebeneinander, klickbar, mit Titeln und Ø-Bemaßung', () => {
+  const p = createPlan({ width: 400, height: 300 });
+  const j1 = addElement(p, 'jurte', { x: 50, y: 50 });
+  const j2 = addElement(p, 'superjurte', { x: 90, y: 60 });
+  const s = sideViewMultiSpec([j1, j2], p);
+  const groups = s.nodes.filter((n) => n.tag === 'g' && n.attrs['data-jurte-id']);
+  assert.equal(groups.length, 2, 'jede Jurte braucht eine klickbare Gruppe');
+  assert.deepEqual(groups.map((g) => g.attrs['data-jurte-id']).sort(), [j1.id, j2.id].sort());
+  const texts = s.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts.some((t) => t.includes('Seitenansicht – 2 Jurten')), 'Uebersichts-Titel fehlt');
+  assert.ok(texts.some((t) => t.includes('Jurte (6 m)')) && texts.some((t) => t.includes('Superjurte (8 m)')), 'Jurten-Beschriftungen fehlen');
+  assert.ok(texts.filter((t) => t.startsWith('Ø ')).length === 2, 'Ø-Bemaßung pro Jurte fehlt');
+  assert.ok(s.W > 600, `Breite ${s.W} px soll beide Jurten fassen`);
 });
 
 test('explodedSpec: eine Zeile pro Teil mit Maßangabe', () => {

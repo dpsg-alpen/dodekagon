@@ -134,6 +134,9 @@ Dazu:
 - **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg).
   Seitenansicht und Stückliste (Explosionszeichnung) werden maßstäblich in Pixeln gerechnet und per
   SVG-`preserveAspectRatio` automatisch auf die verfügbare Zeichenfläche eingepasst.
+  **Seitenansicht:** mit ausgewählter Jurte die Einzelansicht (Ø/H/Δ, Eckstangen, Dachneigung, Rauchloch
+  als dunkle Öffnung); ohne Auswahl bei mehreren Jurten eine Übersicht aller Jurten nebeneinander –
+  Klick auf eine Jurte wählt sie einzeln aus, Esc schaltet zurück zur Übersicht.
 - **Responsive:** Palette und Seiten-Panel lassen sich über die Toolbar-Buttons „Palette“/„Panel"
   ein-/ausblenden (Auswahl wird in localStorage gespeichert). Ab 1500 px/1250 px Fensterbreite werden
   die Panels schmaler (Palette nur noch Icons); unter 1366 px ist das Panel standardmäßig zugeklappt

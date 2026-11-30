@@ -213,9 +213,11 @@ function renderAll() {
     $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
   } else {
     const sel = selectionId ? M.getElement(plan, selectionId) : null;
-    const jurte = sel && isJurteType(sel.type) ? sel : plan.elements.find((e) => isJurteType(e.type));
-    R.renderSpecial(svg, viewMode, jurte, plan, svg.clientWidth || 900, svg.clientHeight || 600);
-    $('#zoom-label').textContent = viewMode === 'side' ? 'Seitenansicht' : 'Explosion';
+    const selJurte = sel && isJurteType(sel.type) ? sel : null;
+    const jurten = plan.elements.filter((e) => isJurteType(e.type));
+    const multi = viewMode === 'side' && !selJurte && jurten.length > 1;
+    R.renderSpecial(svg, multi ? 'side-multi' : viewMode, selJurte || jurten[0] || null, plan, svg.clientWidth || 900, svg.clientHeight || 600);
+    $('#zoom-label').textContent = viewMode === 'side' ? (multi ? `Seitenansicht (${jurten.length})` : 'Seitenansicht') : 'Explosion';
   }
   updateProps();
   renderOverview();
@@ -760,6 +762,17 @@ svg.addEventListener('auxclick', (e) => e.preventDefault());
 
 svg.addEventListener('pointerdown', (e) => {
   svg.focus();
+  if (viewMode !== 'plan') {
+    const jn = e.target.closest ? e.target.closest('[data-jurte-id]') : null;
+    if (jn) {
+      selectionId = jn.getAttribute('data-jurte-id');
+      selectedIds = [selectionId];
+      const el = M.getElement(plan, selectionId);
+      renderAll();
+      toast(`Ausgewählt: ${el ? SYMBOLS[el.type].label : ''}${el && el.label ? ` – ${el.label}` : ''}`);
+    }
+    return;
+  }
   if (measureMode && viewMode === 'plan') {
     const wpt = toWorld(e);
     measurePts.push(wpt);
@@ -1261,8 +1274,11 @@ function bindToolbar() {
     viewMode = e.target.value;
     renderAll();
     const sel = selectionId ? M.getElement(plan, selectionId) : null;
-    if (viewMode !== 'plan' && !(sel && isJurteType(sel.type)) && !plan.elements.some((x) => isJurteType(x.type))) {
+    const jurten = plan.elements.filter((x) => isJurteType(x.type));
+    if (viewMode !== 'plan' && !jurten.length) {
       toast('Seitenansicht/Explosion brauchen eine Jurte – zuerst platzieren oder auswählen');
+    } else if (viewMode === 'side' && jurten.length > 1 && !(sel && isJurteType(sel.type))) {
+      toast(`Seitenansicht zeigt alle ${jurten.length} Jurten – Klick auf eine Jurte wählt sie einzeln aus`);
     }
   });
   const layerHandler = (key) => (e) => {
