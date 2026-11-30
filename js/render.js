@@ -109,10 +109,10 @@ function dimLineV(x, y1, y2, label, fs, sw = 0.15) {
 // damit Geometrie und Text vernuenftige Proportionen haben; das SVG skaliert per
 // preserveAspectRatio automatisch auf die verfuegbare Zeichenflaeche.
 
-// Profil einer Jurte (Waende, Dach mit Traufen-Ueberstand, Speichen, Mittelstange,
-// Rauchloch als dunkle Oeffnung, Abdeckplane als Kappe, Oesen am unteren Saum) in px.
-// cx/groundY = Mittelpunkt auf Bodenlinie.
-function jurteProfile(el, cx, groundY, S) {
+// Profil einer Jurte in px. cx/groundY = Mittelpunkt auf Bodenlinie.
+// hasWall: nur wenn Seitenplanen eingeknoepft sind existiert die Wand (mit Oesen am Saum);
+// sonst stehen nur die Eckstangen frei und die Wand ist offen (gestrichelt angedeutet).
+function jurteProfile(el, cx, groundY, S, hasWall) {
   const d = Math.min(el.w, el.h);
   const r = (d / 2) * S;
   const spec = jurteSpec(el.type);
@@ -127,9 +127,21 @@ function jurteProfile(el, cx, groundY, S) {
   const capR = rauchlochR + 9;
   const capH = Math.max(rauchlochR * 0.75, 14);
   const nodes = [];
-  // Waende
-  nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+  if (hasWall) {
+    // Seitenplanen eingeknöpft: Wandkante + Ösen/Schnürung am unteren Saum (eine pro Eckstange)
+    nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+    nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
+    const n = jurteCorners(el.type);
+    for (let i = 0; i < n; i++) {
+      const ex = cx - r + (2 * r * (i + 0.5)) / n;
+      nodes.push(h('circle', { cx: ex, cy: groundY - 5, r: 2.2, fill: '#c8ccd4' }));
+    }
+  } else {
+    // keine Seitenplanen: Eckstangen stehen frei, Wand offen (nur angedeutet)
+    nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: '#9aa0aa', 'stroke-width': 2.5 }));
+    nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: '#9aa0aa', 'stroke-width': 2.5 }));
+    nodes.push(h('line', { x1: cx - r, y1: (groundY + eaveY) / 2, x2: cx + r, y2: (groundY + eaveY) / 2, stroke: '#5a5e66', 'stroke-width': 1.2, 'stroke-dasharray': '5 5', 'pointer-events': 'none' }));
+  }
   // Dach bis etwas ueber die Traufe hinaus, dann Saum (hem) der Dachplane
   nodes.push(h('line', { x1: cx - r - ov, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
   nodes.push(h('line', { x1: cx + r + ov, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
@@ -147,13 +159,7 @@ function jurteProfile(el, cx, groundY, S) {
     points: `${cx - capR},${apexY + 3} ${cx + capR},${apexY + 3} ${cx},${apexY - capH}`,
     fill: '#6b7280', 'fill-opacity': 0.9, stroke: '#c8ccd4', 'stroke-width': 1.5,
   }));
-  // Oesen/Schnuerung am unteren Saum der Seitenwand (eine pro Eckstange)
-  const n = jurteCorners(el.type);
-  for (let i = 0; i < n; i++) {
-    const ex = cx - r + (2 * r * (i + 0.5)) / n;
-    nodes.push(h('circle', { cx: ex, cy: groundY - 5, r: 2.2, fill: '#c8ccd4' }));
-  }
-  return { nodes, d, r, eaveY, apexY, wallM, deltaM, hgtM, spec, rauchlochR, capR, capH, ov };
+  return { nodes, d, r, eaveY, apexY, wallM, deltaM, hgtM, spec, rauchlochR, capR, capH, ov, hasWall };
 }
 
 export function sideViewSpec(el, planes = []) {
@@ -161,17 +167,24 @@ export function sideViewSpec(el, planes = []) {
   const padX = 130;
   const padT = 96;
   const padB = 76;
-  const m0 = jurteProfile(el, 0, 0, S);
+  const m0 = jurteProfile(el, 0, 0, S, false);
   const W = Math.round(m0.d * S + 2 * padX);
   const H = Math.round(m0.hgtM * S + padT + padB);
   const groundY = H - padB;
   const cx = W / 2;
-  const prof = jurteProfile(el, cx, groundY, S);
+  const hasWall = planes.length > 0;
+  const prof = jurteProfile(el, cx, groundY, S, hasWall);
   const fs = 13;
   const fsDim = 12;
   const fsTitle = 18;
   const nodes = [];
   nodes.push(h('line', { x1: 14, y1: groundY, x2: W - 14, y2: groundY, stroke: '#8a8f98', 'stroke-width': 2 }));
+  if (!hasWall) {
+    nodes.push(h('text', {
+      x: cx, y: (groundY + prof.eaveY) / 2 + 4, 'text-anchor': 'middle',
+      'font-size': fs, 'font-family': 'sans-serif', fill: '#f59e0b',
+    }, ['keine Seitenplanen eingeknöpft – Wand offen']));
+  }
   if (planes.length) {
     const p = planes[0];
     const depth = (Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5) * S;
@@ -189,7 +202,8 @@ export function sideViewSpec(el, planes = []) {
   nodes.push(h('text', { x: cx + prof.capR + 8, y: prof.apexY - prof.capH / 2 + 4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Abdeckplane']));
   nodes.push(h('text', { x: cx - prof.r - 12, y: prof.eaveY + 18, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(prof.wallM, 2)} m)`]));
   nodes.push(h('text', { x: cx + prof.r + 12, y: (prof.eaveY + prof.apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${prof.spec.dachneigung}°`]));
-  nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  const custom = el.label && el.label !== SYMBOLS[el.type].label ? ` (${el.label})` : '';
+  nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${custom}`]));
   return { W, H, nodes };
 }
 
@@ -201,7 +215,8 @@ export function sideViewMultiSpec(jurtas, plan) {
   const padT = 108;
   const padB = 100;
   const sorted = [...jurtas].sort((a, b) => a.x - b.x || a.y - b.y);
-  const items = sorted.map((el) => ({ el, prof: jurteProfile(el, 0, 0, S) }));
+  const planesOf = (el) => plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id);
+  const items = sorted.map((el) => ({ el, hasWall: planesOf(el).length > 0, prof: jurteProfile(el, 0, 0, S, false) }));
   const groundW = items.reduce((a, it) => a + it.prof.d * S, 0) + gap * (items.length - 1);
   const maxH = Math.max(...items.map((it) => it.prof.hgtM * S));
   const W = Math.round(groundW + 2 * padX);
@@ -218,11 +233,13 @@ export function sideViewMultiSpec(jurtas, plan) {
     const cx = x + (it.prof.d * S) / 2;
     it.cx = cx;
     if (it.prof.hgtM > tallest.prof.hgtM) tallest = it;
-    nodes.push(h('g', { 'data-jurte-id': it.el.id, cursor: 'pointer' }, jurteProfile(it.el, cx, groundY, S).nodes));
+    nodes.push(h('g', { 'data-jurte-id': it.el.id, cursor: 'pointer' }, jurteProfile(it.el, cx, groundY, S, it.hasWall).nodes));
+    const lbl = SYMBOLS[it.el.type].label;
+    const custom = it.el.label && it.el.label !== lbl ? ` – ${it.el.label}` : '';
     nodes.push(h('text', {
       x: cx, y: groundY - it.prof.hgtM * S - it.prof.capH - 14, 'text-anchor': 'middle',
-      'font-size': fs, 'font-family': 'sans-serif', fill: '#d6d9de', 'pointer-events': 'none',
-    }, [`${SYMBOLS[it.el.type].label}${it.el.label ? ` – ${it.el.label}` : ''}`]));
+      'font-size': fs, 'font-family': 'sans-serif', fill: it.hasWall ? '#d6d9de' : '#f59e0b', 'pointer-events': 'none',
+    }, [`${lbl}${custom}${it.hasWall ? '' : ' · ohne Planen'}`]));
     nodes.push(...dimLineH(cx - it.prof.r, groundY + 26, cx + it.prof.r, `Ø ${fmt(it.prof.d, 1)} m`, fsDim, 1.2));
     x += it.prof.d * S + gap;
   }
@@ -248,7 +265,8 @@ export function explodedSpec(el, plan) {
   const W = Math.ceil(x0 + Math.max(maxBar, 120) + 24 + 400);
   const H = Math.ceil(padT + rowHs.reduce((a, b) => a + b, 0) + padB);
   const nodes = [];
-  nodes.push(h('text', { x: W / 2, y: 34, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  const customE = el.label && el.label !== SYMBOLS[el.type].label ? ` (${el.label})` : '';
+  nodes.push(h('text', { x: W / 2, y: 34, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${customE}`]));
   let y = padT;
   parts.forEach((p, i) => {
     const rowH = rowHs[i];

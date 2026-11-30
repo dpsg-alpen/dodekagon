@@ -57,22 +57,28 @@ test('sideViewSpec: enthaelt Dach, Mittelstange, Bemaßung', () => {
   assert.ok(withPlane.nodes.some((n) => n.tag === 'polygon'), 'Seitenplane fehlt in Seitenansicht');
 });
 
-test('sideViewSpec: Rauchloch ist dunkle Oeffnung (kein weisser Kreis), Abdeckplane als Kappe, Oesen am Saum', () => {
+test('sideViewSpec: Rauchloch dunkel + Abdeckplane-Kappe; Wand/Oesen nur mit Seitenplanen', () => {
   const p = createPlan({ width: 300, height: 300 });
   const j = addElement(p, 'jurte', { x: 50, y: 50 });
-  const s = sideViewSpec(j, []);
-  const circles = s.nodes.filter((n) => n.tag === 'circle');
-  const rauchloch = circles.filter((c) => c.attrs['stroke-dasharray']);
-  assert.equal(rauchloch.length, 1, 'genau ein Rauchloch-Kreis erwartet');
-  assert.equal(rauchloch[0].attrs.fill, '#0f1013', 'Rauchloch muss dunkel gefuellt sein');
-  assert.ok(Number(rauchloch[0].attrs.r) > 0, 'Rauchloch-Radius fehlt');
-  const oesen = circles.filter((c) => !c.attrs['stroke-dasharray']);
-  assert.equal(oesen.length, 12, 'eine Oese pro Eckstange (12) am unteren Saum erwartet');
-  const caps = s.nodes.filter((n) => n.tag === 'polygon' && n.attrs.fill === '#6b7280');
+  // ohne Seitenplanen: keine Wand, keine Oesen, nur freie Eckstangen + Hinweis
+  const noWall = sideViewSpec(j, []);
+  const circles0 = noWall.nodes.filter((n) => n.tag === 'circle');
+  assert.equal(circles0.length, 1, 'ohne Planen nur das Rauchloch, keine Oesen');
+  assert.equal(circles0[0].attrs.fill, '#0f1013', 'Rauchloch muss dunkel gefuellt sein');
+  assert.ok(Number(circles0[0].attrs.r) > 0, 'Rauchloch-Radius fehlt');
+  const texts0 = noWall.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts0.some((t) => t.includes('keine Seitenplanen')), 'Hinweis „Wand offen“ fehlt');
+  assert.ok(noWall.nodes.some((n) => n.tag === 'line' && n.attrs.stroke === '#9aa0aa'), 'freie Eckstangen fehlen');
+  // mit Seitenplane: Wand + 12 Oesen am Saum
+  const withWall = sideViewSpec(j, [addPlane(p, 'seitenplane', j, 56, 50)]);
+  const circles1 = withWall.nodes.filter((n) => n.tag === 'circle');
+  assert.equal(circles1.length, 13, 'mit Plane: 1 Rauchloch + 12 Oesen erwartet');
+  const caps = withWall.nodes.filter((n) => n.tag === 'polygon' && n.attrs.fill === '#6b7280');
   assert.equal(caps.length, 1, 'Abdeckplane-Kappe ueber dem Rauchloch fehlt');
-  const texts = s.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
-  assert.ok(texts.some((t) => t.includes('Abdeckplane')), 'Abdeckplane-Beschriftung fehlt');
-  assert.ok(texts.some((t) => t.includes('Rauchloch')), 'Rauchloch-Beschriftung fehlt');
+  const texts1 = withWall.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts1.some((t) => t.includes('Abdeckplane')), 'Abdeckplane-Beschriftung fehlt');
+  assert.ok(texts1.some((t) => t.includes('Rauchloch')), 'Rauchloch-Beschriftung fehlt');
+  assert.ok(!texts1.some((t) => t.includes('keine Seitenplanen')), 'Wand-offen-Hinweis darf mit Planen nicht erscheinen');
 });
 
 test('sideViewMultiSpec: alle Jurten nebeneinander, klickbar, mit Titeln und Ø-Bemaßung', () => {
@@ -88,6 +94,13 @@ test('sideViewMultiSpec: alle Jurten nebeneinander, klickbar, mit Titeln und Ø-
   assert.ok(texts.some((t) => t.includes('Jurte (6 m)')) && texts.some((t) => t.includes('Superjurte (8 m)')), 'Jurten-Beschriftungen fehlen');
   assert.ok(texts.filter((t) => t.startsWith('Ø ')).length === 2, 'Ø-Bemaßung pro Jurte fehlt');
   assert.ok(s.W > 600, `Breite ${s.W} px soll beide Jurten fassen`);
+  assert.ok(texts.filter((t) => t.includes('ohne Planen')).length === 2, 'ohne Planen muessen beide Jurten als „ohne Planen“ markiert sein');
+  // mit Seitenplane an j1: Markierung nur noch bei j2
+  addPlane(p, 'seitenplane', j1, 60, 50);
+  const s2 = sideViewMultiSpec([j1, j2], p);
+  const texts2 = s2.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.equal(texts2.filter((t) => t.includes('ohne Planen')).length, 1, 'nur die Jurte ohne Plane darf markiert sein');
+  assert.ok(texts2.some((t) => t === 'Jurte (6 m)'), 'Jurte mit Plane ohne Markierung expected');
 });
 
 test('explodedSpec: eine Zeile pro Teil mit Maßangabe', () => {
