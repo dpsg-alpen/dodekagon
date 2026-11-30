@@ -1,6 +1,7 @@
 import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
 import { isPlaneType } from './model.js';
 import { fmt } from './spec.js';
+import { execCommand } from './commands.js';
 import * as M from './model.js';
 import * as R from './render.js';
 
@@ -15,6 +16,10 @@ let view = { scale: 14, zoom: 1, tx: 60, ty: 60, textPx: 14 };
 let viewMode = 'plan';
 let selectionId = null;
 let placeType = null;
+let snapMarker = null;
+let measureMode = false;
+let measurePts = [];
+let measureLine = null;
 const history = new M.History();
 let drag = null;
 let dragSnapshot = null;
@@ -92,7 +97,10 @@ function placeElementAt(type, wpt) {
   const el = M.addElement(plan, type, wpt);
   if (isJurteType(el.type)) {
     const js = M.jurteSnap(plan, el, el.x, el.y);
-    if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
+    if (js) {
+      M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
+      snapMarker = js.marker || null;
+    }
   }
   selectionId = el.id;
 }
@@ -101,6 +109,8 @@ function renderAll() {
   if (viewMode === 'plan') {
     R.renderApp(svg, plan, view, { layers: plan.layers, selectionId });
     drawHandles();
+    drawSnapMarker();
+    drawMeasure();
     $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
   } else {
     const sel = selectionId ? M.getElement(plan, selectionId) : null;
@@ -125,12 +135,27 @@ function renderOverview() {
   if (stats.count) {
     const row = document.createElement('div');
     row.className = 'overview-row';
-    row.textContent = `Stangenliste: ${stats.eckstangen} Eck- · ${stats.mittelstangen} Mittel- · ${stats.dachstangen} Dachstangen`;
+    row.textContent = `Stangen: ${stats.eckstangen} Eck- · ${stats.mittelstangen} Mittel- · ${stats.dachstangen} Dachlatten`;
     div.appendChild(row);
     const row2 = document.createElement('div');
     row2.className = 'overview-row';
-    row2.textContent = `Grundfläche: ${fmt(stats.flaeche, 1)} m² · ${stats.connections} Verbindung(en)`;
+    row2.textContent = `Fläche ${fmt(stats.flaeche, 1)} m² · ≈ ${stats.personenSitzen} Pers. sitzend / ${stats.personenSchlafen} schlafend · ${stats.connections} Verb.`;
     div.appendChild(row2);
+    const liste = M.stueckliste(plan);
+    if (liste.length) {
+      const sub = document.createElement('div');
+      sub.className = 'overview-sub';
+      sub.textContent = 'Stückliste (Jurtenland-Wiki):';
+      div.appendChild(sub);
+      const ul = document.createElement('ul');
+      ul.className = 'stueckliste';
+      for (const line of liste) {
+        const li = document.createElement('li');
+        li.textContent = line;
+        ul.appendChild(li);
+      }
+      div.appendChild(ul);
+    }
     if (stats.planes) {
       const rowP = document.createElement('div');
       rowP.className = 'overview-row jurte';
@@ -204,6 +229,43 @@ function drawHandles() {
   g.appendChild(R.hSvg(R.h('circle', { class: 'handle', 'data-handle': 'rotate', cx: rot.x, cy: rot.y, r: 6 })));
   g.appendChild(R.hSvg(R.h('circle', { class: 'handle', 'data-handle': 'resize', cx: se.x, cy: se.y, r: 6 })));
   svg.appendChild(g);
+}
+
+function drawSnapMarker() {
+  const old = svg.querySelector('#snap-marker');
+  if (old) old.remove();
+  if (!snapMarker) return;
+  const k = view.scale * view.zoom;
+  const x = view.tx + snapMarker.x * k;
+  const y = view.ty + snapMarker.y * k;
+  const s = 9;
+  const g = R.hSvg(R.h('g', { id: 'snap-marker', 'pointer-events': 'none' }));
+  g.appendChild(R.hSvg(R.h('polygon', { points: `${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}`, fill: '#f59e0b', stroke: '#b45309', 'stroke-width': 1.5 })));
+  svg.appendChild(g);
+}
+
+function drawMeasure() {
+  const old = svg.querySelector('#measure-line');
+  if (old) old.remove();
+  if (!measureLine) return;
+  const k = view.scale * view.zoom;
+  const a = { x: view.tx + measureLine.a.x * k, y: view.ty + measureLine.a.y * k };
+  const b = { x: view.tx + measureLine.b.x * k, y: view.ty + measureLine.b.y * k };
+  const g = R.hSvg(R.h('g', { id: 'measure-line', 'pointer-events': 'none' }));
+  g.appendChild(R.hSvg(R.h('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y })));
+  g.appendChild(R.hSvg(R.h('text', { x: (a.x + b.x) / 2 + 6, y: (a.y + b.y) / 2 - 6 }, [`${fmt(measureLine.dist, 2)} m`])));
+  svg.appendChild(g);
+}
+
+function toggleMeasure(on) {
+  measureMode = on === undefined ? !measureMode : on;
+  if (!measureMode) {
+    measurePts = [];
+    measureLine = null;
+  }
+  $('#btn-measure').classList.toggle('active', measureMode);
+  toast(measureMode ? 'Messen: zwei Punkte auf der Fläche klicken' : 'Messmodus beendet');
+  renderAll();
 }
 
 function symbolIcon(type, w, hgt) {
@@ -293,7 +355,9 @@ function updateProps() {
   setIfNotActive('#prop-rot', el.rotation || 0);
   const isJ = isJurteType(el.type);
   $('#prop-jurte-row').hidden = !isJ;
+  $('#prop-super-row').hidden = !isJ;
   if (isJ) {
+    $('#prop-super').checked = el.super === true;
     const n = jurteCorners(el.type);
     const side = jurteSideLength(el.type, el.w, el.h);
     $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${fmt(side, 2)} m`;
@@ -387,6 +451,19 @@ function zoomAt(cx, cy, factor) {
 
 svg.addEventListener('pointerdown', (e) => {
   svg.focus();
+  if (measureMode && viewMode === 'plan') {
+    const wpt = toWorld(e);
+    measurePts.push(wpt);
+    if (measurePts.length >= 2) {
+      const [a, b] = measurePts.slice(-2);
+      measureLine = { a, b, dist: Math.hypot(b.x - a.x, b.y - a.y) };
+      toast(`Abstand: ${fmt(measureLine.dist, 2)} m`);
+      measurePts = [b];
+    }
+    renderAll();
+    return;
+  }
+  snapMarker = null;
   const hp = e.target.closest ? e.target.closest('.handle') : null;
   if (hp) {
     drag = { mode: hp.getAttribute('data-handle') };
@@ -434,8 +511,13 @@ svg.addEventListener('pointermove', (e) => {
     const rawX = wpt.x + drag.dx;
     const rawY = wpt.y + drag.dy;
     const js = isJurteType(el.type) ? M.jurteSnap(plan, el, rawX, rawY) : null;
-    if (js) M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
-    else M.moveElement(plan, el.id, rawX, rawY);
+    if (js) {
+      M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
+      snapMarker = js.marker || null;
+    } else {
+      M.moveElement(plan, el.id, rawX, rawY);
+      snapMarker = null;
+    }
   } else if (drag.mode === 'resize') {
     M.resizeElement(plan, el.id, Math.abs(wpt.x - el.x) * 2, Math.abs(wpt.y - el.y) * 2);
   } else if (drag.mode === 'rotate') {
@@ -495,10 +577,19 @@ svg.addEventListener('contextmenu', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !(e.target && e.target.tagName === 'INPUT')) {
+    e.preventDefault();
+    $('#cmdline').focus();
+    return;
+  }
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
+  if (e.key === 'Escape' && measureMode) {
+    toggleMeasure(false);
+    return;
+  }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (selectionId) {
       e.preventDefault();
@@ -527,6 +618,8 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     placeType = null;
     selectionId = null;
+    snapMarker = null;
+    if (measureMode) toggleMeasure(false);
     syncPlaceCursor();
     renderAll();
   } else if (e.key.startsWith('Arrow') && selectionId) {
@@ -577,17 +670,7 @@ function bindToolbar() {
     fitView();
     toast('Neue Jurten-Konstruktion');
   });
-  $('#btn-example').addEventListener('click', async () => {
-    try {
-      const res = await fetch('examples/beispiel-jurtenburg.json');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      loadPlan(M.deserializePlan(await res.json()));
-      fitView();
-      toast('Beispiel-Jurtenburg geladen');
-    } catch (err) {
-      toast(`Beispiel konnte nicht geladen werden: ${err.message}`);
-    }
-  });
+  $('#btn-example').addEventListener('click', () => loadExample());
   $('#btn-open').addEventListener('click', () => $('#file-input').click());
   $('#file-input').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -631,6 +714,7 @@ function bindToolbar() {
     toast('SVG exportiert');
   });
   $('#btn-print').addEventListener('click', () => window.print());
+  $('#btn-measure').addEventListener('click', () => toggleMeasure());
   $('#btn-undo').addEventListener('click', undo);
   $('#btn-redo').addEventListener('click', redo);
   $('#btn-zoom-in').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1.25));
@@ -694,6 +778,10 @@ function bindToolbar() {
   $('#prop-rot').addEventListener('change', (e) => {
     const v = parseFloat(e.target.value);
     if (selectionId && Number.isFinite(v)) mutate(() => M.rotateElement(plan, selectionId, v));
+  });
+  $('#prop-super').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    if (el && isJurteType(el.type)) mutate(() => M.updateElement(plan, el.id, { super: e.target.checked }));
   });
   $('#prop-side').addEventListener('change', (e) => {
     const el = selectionId ? M.getElement(plan, selectionId) : null;
@@ -787,11 +875,114 @@ function renderPlansDialog() {
   }
 }
 
+async function loadExample(variant) {
+  const file = variant === 'dreier' ? 'examples/dreier-jurte.json' : 'examples/beispiel-jurtenburg.json';
+  const label = variant === 'dreier' ? 'Dreier-Jurte' : 'Beispiel-Jurtenburg';
+  try {
+    const res = await fetch(file);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    loadPlan(M.deserializePlan(await res.json()));
+    fitView();
+    toast(`${label} geladen`);
+    return { ok: true, message: `${label} geladen` };
+  } catch (err) {
+    toast(`Beispiel konnte nicht geladen werden: ${err.message}`);
+    return { ok: false, message: `Beispiel: ${err.message}` };
+  }
+}
+
+function commandActions() {
+  return {
+    place: (type) => {
+      placeType = type;
+      syncPlaceCursor();
+      return { ok: true, message: `Platzieren: ${SYMBOLS[type].label} – Klick auf die Fläche` };
+    },
+    neu: () => {
+      loadPlan(M.createPlan());
+      fitView();
+      return { ok: true, message: 'Neue Jurten-Konstruktion erstellt' };
+    },
+    beispiel: (arg) => loadExample(arg),
+    speichern: () => { saveJson(); return { ok: true, message: 'Als JSON gespeichert' }; },
+    oeffnen: () => { $('#file-input').click(); return { ok: true, message: 'Datei-Dialog geöffnet' }; },
+    png: () => { $('#btn-png').click(); return { ok: true, message: 'PNG-Export gestartet' }; },
+    svg: () => { $('#btn-svg').click(); return { ok: true, message: 'SVG-Export gestartet' }; },
+    drucken: () => { window.print(); return { ok: true, message: 'Druckdialog geöffnet' }; },
+    zoomPct: (pct) => {
+      view.zoom = M.clamp(pct / 100, 0.15, 6);
+      renderAll();
+      return { ok: true, message: `Zoom ${Math.round(view.zoom * 100)} %` };
+    },
+    zoomFit: () => { fitView(); return { ok: true, message: 'Ansicht angepasst' }; },
+    ansicht: (v) => {
+      viewMode = v;
+      $('#view-mode').value = v;
+      renderAll();
+      return { ok: true, message: `Ansicht: ${v === 'plan' ? 'Grundriss' : v === 'side' ? 'Seitenansicht' : 'Explosionszeichnung'}` };
+    },
+    ebene: (key, on) => {
+      plan.layers[key] = on;
+      syncToolbar();
+      renderAll();
+      autosave();
+      return { ok: true, message: `Ebene ${key}: ${on ? 'an' : 'aus'}` };
+    },
+    messen: () => { toggleMeasure(true); return { ok: true, message: 'Messmodus aktiv – zwei Punkte klicken' }; },
+    info: () => {
+      const el = selectionId ? M.getElement(plan, selectionId) : null;
+      if (!el) return { ok: false, message: 'Kein Element ausgewählt' };
+      const base = `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` „${el.label}“` : ''} bei x ${fmt(el.x, 1)}, y ${fmt(el.y, 1)} · ${fmt(el.w, 1)} × ${fmt(el.h, 1)} m`;
+      if (isJurteType(el.type)) {
+        const spec = M.jurteSpec(el.type);
+        return { ok: true, message: `${base} · ${jurteCorners(el.type)} Eckstangen · Seite ${fmt(jurteSideLength(el.type, el.w, el.h), 2)} m · Mittelstange ${fmt(M.jurteHeight(el.type, Math.min(el.w, el.h)), 2)} m (Δ ${fmt(spec.delta, 2)} m, DN ${spec.dachneigung}°)` };
+      }
+      return { ok: true, message: base };
+    },
+    stangenliste: () => {
+      const lines = M.stueckliste(plan);
+      return { ok: true, message: lines.length ? lines.join(' | ') : 'Keine Jurten vorhanden' };
+    },
+    loeschen: () => {
+      if (!selectionId) return { ok: false, message: 'Kein Element ausgewählt' };
+      mutate(() => { M.removeElement(plan, selectionId); selectionId = null; });
+      return { ok: true, message: 'Element gelöscht' };
+    },
+    duplizieren: () => {
+      if (!selectionId) return { ok: false, message: 'Kein Element ausgewählt' };
+      mutate(() => { const c = M.duplicateElement(plan, selectionId); selectionId = c ? c.id : null; });
+      return { ok: true, message: 'Element dupliziert' };
+    },
+    undo: () => { undo(); return { ok: true, message: 'Rückgängig' }; },
+    redo: () => { redo(); return { ok: true, message: 'Wiederholen' }; },
+  };
+}
+
+function wireCommandLine() {
+  const cmd = $('#cmdline');
+  cmd.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      const r = execCommand(cmd.value, commandActions());
+      if (r) toast(r.message);
+      cmd.value = '';
+      cmd.blur();
+      svg.focus();
+      e.preventDefault();
+    } else if (e.key === 'Escape') {
+      cmd.value = '';
+      cmd.blur();
+      svg.focus();
+    }
+  });
+}
+
 function init() {
   window.addEventListener('error', (e) => toast(`JS-Fehler: ${e.message}`));
   window.addEventListener('unhandledrejection', (e) => toast(`Fehler: ${(e.reason && e.reason.message) || e.reason}`));
   buildPalette();
   bindToolbar();
+  wireCommandLine();
   let loaded = false;
   try {
     const auto = localStorage.getItem(AUTOSAVE_KEY);

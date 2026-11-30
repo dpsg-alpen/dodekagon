@@ -1,0 +1,73 @@
+import { SYMBOLS } from './symbols.js';
+
+export const COMMANDS = [
+  { name: 'hilfe', aliases: ['?', 'help'], desc: 'Diese Befehlsliste' },
+  { name: 'neu', desc: 'Neue Konstruktion erstellen' },
+  { name: 'beispiel', args: '[dreier]', desc: 'Beispiel laden: Jurtenburg oder Dreier-Jurte' },
+  { name: 'speichern', aliases: ['save'], desc: 'Als JSON speichern (Strg+S)' },
+  { name: 'oeffnen', aliases: ['open', 'laden'], desc: 'JSON-Datei öffnen' },
+  { name: 'png', desc: 'PNG exportieren' },
+  { name: 'svg', desc: 'SVG exportieren' },
+  { name: 'drucken', aliases: ['pdf'], desc: 'Drucken / PDF (A4)' },
+  { name: 'zoom', args: '<%>|anpassen', desc: 'Zoom setzen oder anpassen' },
+  { name: 'ansicht', args: 'grundriss|seite|explosion', desc: 'Ansicht wechseln' },
+  { name: 'ebene', args: '<planen|verbindungen|dim|labels> an|aus', desc: 'Ebene schalten' },
+  { name: 'messen', desc: 'Messmodus: zwei Punkte klicken' },
+  { name: 'info', desc: 'Infos zum ausgewählten Element' },
+  { name: 'stangenliste', desc: 'Stangenliste/Stückliste anzeigen' },
+  { name: 'loeschen', aliases: ['delete', 'del'], desc: 'Ausgewähltes löschen' },
+  { name: 'duplizieren', aliases: ['dup'], desc: 'Ausgewähltes duplizieren (Strg+D)' },
+  { name: 'undo', aliases: ['zurueck'], desc: 'Rückgängig (Strg+Z)' },
+  { name: 'redo', aliases: ['wiederholen'], desc: 'Wiederholen (Strg+Y)' },
+];
+
+const EBENEN = { planen: 'planes', verbindungen: 'connections', dim: 'dims', bemaßung: 'dims', labels: 'labels', beschriftungen: 'labels' };
+const ANSICHTEN = { grundriss: 'plan', plan: 'plan', seite: 'side', seitenansicht: 'side', explosion: 'exploded', explosionszeichnung: 'exploded' };
+
+export function execCommand(line, actions) {
+  const parts = String(line || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+  const cmd = parts[0];
+  const arg = parts[1];
+  const say = (ok, message) => ({ ok, message });
+
+  if (['?', 'help', 'hilfe'].includes(cmd)) {
+    return say(true, 'Befehle: ' + COMMANDS.map((c) => c.name + (c.args ? ` ${c.args}` : '')).join(' · ') + ' – sowie alle Symbolnamen (jurte, superjurte, gigajurte, seitenplane, doppelplane, text, pfeil, feld, kreis) zum Platzieren');
+  }
+  if (SYMBOLS[cmd]) return actions.place(cmd);
+  switch (cmd) {
+    case 'neu': return actions.neu();
+    case 'beispiel': return actions.beispiel(arg);
+    case 'speichern': case 'save': return actions.speichern();
+    case 'oeffnen': case 'open': case 'laden': return actions.oeffnen();
+    case 'png': return actions.png();
+    case 'svg': return actions.svg();
+    case 'drucken': case 'pdf': return actions.drucken();
+    case 'zoom': {
+      if (arg === 'anpassen' || arg === 'fit') return actions.zoomFit();
+      const pct = parseFloat(String(arg).replace('%', ''));
+      if (Number.isFinite(pct)) return actions.zoomPct(pct);
+      return say(false, 'zoom <prozent>|anpassen');
+    }
+    case 'ansicht': {
+      const v = ANSICHTEN[arg];
+      if (!v) return say(false, 'ansicht grundriss|seite|explosion');
+      return actions.ansicht(v);
+    }
+    case 'ebene': {
+      const key = EBENEN[arg];
+      const on = parts[2];
+      if (!key || !['an', 'on', 'aus', 'off'].includes(on)) return say(false, 'ebene <planen|verbindungen|dim|labels> an|aus');
+      return actions.ebene(key, on === 'an' || on === 'on');
+    }
+    case 'messen': return actions.messen();
+    case 'info': return actions.info();
+    case 'stangenliste': return actions.stangenliste();
+    case 'loeschen': case 'delete': case 'del': return actions.loeschen();
+    case 'duplizieren': case 'dup': return actions.duplizieren();
+    case 'undo': case 'zurueck': return actions.undo();
+    case 'redo': case 'wiederholen': return actions.redo();
+    default:
+      return say(false, `Unbekannter Befehl „${cmd}“ – „hilfe“ zeigt alle Befehle`);
+  }
+}

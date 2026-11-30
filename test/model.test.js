@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createPlan, addElement, getElement, updateElement, removeElement, moveElement,
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
   deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections, jurteStats,
   isPlaneType, planeSides, jurteVertex, nearestSide, planeGeometry, addPlane, nearestJurte,
+  stueckliste, jurteSpec, wallHeight, SUPER_WALL_HEIGHT,
 } from '../js/model.js';
+import { isJurteType } from '../js/symbols.js';
 import { SYMBOLS } from '../js/symbols.js';
 
 test('snap rundet auf das Raster', () => {
@@ -206,6 +209,19 @@ test('rotateElement: Superjurte dreht in 22.5°-Schritten, Gigajurte in 20°', (
   assert.equal(g.rotation, 40);
 });
 
+test('jurteSnap: OSNAP-Marker sitzt auf der rastenden Eckstange/Seite', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  addElement(p, 'jurte', { x: 50, y: 50 });
+  const b = addElement(p, 'jurte', { x: 200, y: 200 });
+  const corner = jurteSnap(p, b, 56.2, 49.8);
+  assert.ok(Math.abs(corner.marker.x - 53) < 1e-9 && Math.abs(corner.marker.y - 50) < 1e-9, 'Marker = geteilte Eckstange (Ost-Ecke der ersten Jurte bei 53,50)');
+  const ap = 3 * Math.cos(Math.PI / 12);
+  const ziel = { x: 50 + 2 * ap * Math.cos((15 * Math.PI) / 180), y: 50 + 2 * ap * Math.sin((15 * Math.PI) / 180) };
+  const edge = jurteSnap(p, b, ziel.x + 0.3, ziel.y - 0.2);
+  const sideMid = { x: 50 + ap * Math.cos((15 * Math.PI) / 180), y: 50 + ap * Math.sin((15 * Math.PI) / 180) };
+  assert.ok(Math.abs(edge.marker.x - sideMid.x) < 1e-9 && Math.abs(edge.marker.y - sideMid.y) < 1e-9, 'Marker = Seitenmitte');
+});
+
 test('jurteSnap: keine Snap bei grossem Abstand, nur fuer Jurten', () => {
   const p = createPlan({ width: 300, height: 300, gridSize: 5 });
   addElement(p, 'jurte', { x: 50, y: 50 });
@@ -315,6 +331,72 @@ test('jurteStats zaehlt Seitenplanen und Planenflaeche', () => {
   assert.equal(st.doppelplanen, 1);
   const side = 6 * Math.sin(Math.PI / 12);
   assert.ok(Math.abs(st.planeArea - (1 * side * 1.5 + 2 * side * 1.5)) < 1e-9, `planeArea ${st.planeArea}`);
+});
+
+test('Kohte: 4-Eck mit Wiki-Maßen (D=4,10 m)', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const k = addElement(p, 'kohte', { x: 50, y: 50 });
+  assert.equal(k.w, 4.1);
+  assert.equal(jurteSpec('kohte').d, 4.1);
+  assert.ok(isJurteType('kohte'));
+});
+
+test('Super-Variante: Seitenhöhe 2,09 m, Roundtrip', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  assert.equal(wallHeight(j), 1.65);
+  updateElement(p, j.id, { super: true });
+  assert.equal(wallHeight(j), SUPER_WALL_HEIGHT);
+  const back = deserializePlan(serializePlan(p));
+  assert.equal(back.elements[0].super, true);
+});
+
+test('Abdeckplane: planeSides 0, dockt an Jurte an', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const a = addPlane(p, 'abdeckplane', j, 50, 50);
+  assert.equal(a.type, 'abdeckplane');
+  assert.equal(planeSides('abdeckplane'), 0);
+  assert.ok(isPlaneType('abdeckplane'));
+});
+
+test('stueckliste: Wiki-BOM fuer eine Jurte', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  addPlane(p, 'seitenplane', j, 56, 50);
+  const lines = stueckliste(p);
+  const joined = lines.join('\n');
+  assert.ok(joined.includes('Jurtendach Ø 600 cm'), joined);
+  assert.ok(joined.includes('Jurtenkreuz/Spinne 12-fach'));
+  assert.ok(joined.includes('12× Aufstellstäbe min 165 cm'));
+  assert.ok(joined.includes('6× Doppelzeltbahn 323×165 cm'));
+  assert.ok(joined.includes('12× Heringe') && joined.includes('12× Abspannseile min 300 cm'));
+  assert.ok(joined.includes('2 Mittelstangen à 420 cm'));
+  assert.ok(joined.includes('12× Dachlatten 44×24 mm'));
+  assert.ok(joined.includes('1× Seitenplane'));
+  assert.ok(joined.includes('≈ 40 Pers. sitzend / 12 schlafend (Wiki)'), joined);
+  const st = jurteStats(p);
+  assert.equal(st.personenSitzen, 40);
+  assert.equal(st.personenSchlafen, 12);
+});
+
+test('stueckliste: Super-Jurte mit 209-cm-Stäben', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  updateElement(p, j.id, { super: true });
+  const joined = stueckliste(p).join('\n');
+  assert.ok(joined.includes('12× Super-Aufstellstäbe min 209 cm'));
+  assert.ok(joined.includes('Super-Doppelzeltbahn 323×209 cm'));
+  assert.ok(joined.includes('Abspannseile min 300 cm'));
+});
+
+test('Dreier-Jurte-Beispiel: 3 Jurten, 3 Kanten-Verbindungen', () => {
+  const p = deserializePlan(readFileSync(new URL('../examples/dreier-jurte.json', import.meta.url), 'utf8'));
+  assert.equal(p.elements.filter((e) => e.type === 'jurte').length, 3);
+  assert.equal(jurteConnections(p).filter((c) => c.kind === 'edge').length, 3);
+  const st = jurteStats(p);
+  assert.ok(Math.abs(st.flaeche - 81) < 0.5, `Flaeche ${st.flaeche}`);
+  assert.equal(st.connections, 3);
 });
 
 test('History: undo/redo', () => {

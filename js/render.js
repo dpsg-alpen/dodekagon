@@ -1,6 +1,6 @@
 import { h, fmt } from './spec.js';
 import { SYMBOLS, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
-import { jurteConnections, isPlaneType, planeGeometry, jurteVertex, jurteHeight, roofSlopeLength, explodedParts, WALL_HEIGHT } from './model.js';
+import { jurteConnections, isPlaneType, planeGeometry, jurteVertex, jurteSpec, jurteHeight, roofSlopeLength, explodedParts, wallHeight } from './model.js';
 
 export { h };
 export const SVGNS = 'http://www.w3.org/2000/svg';
@@ -104,12 +104,15 @@ function dimLineV(x, y1, y2, label, fs) {
 export function sideViewSpec(el, planes = []) {
   const d = Math.min(el.w, el.h);
   const r = d / 2;
+  const spec = jurteSpec(el.type);
+  const wall = wallHeight(el);
+  const delta = (spec.delta * d) / spec.d;
   const hgt = jurteHeight(el.type, d);
-  const W = d + 8;
+  const W = d + 9;
   const H = hgt + 6;
   const groundY = H - 2.5;
   const cx = W / 2;
-  const eaveY = groundY - WALL_HEIGHT;
+  const eaveY = groundY - wall;
   const apexY = groundY - hgt;
   const col = el.color;
   const fs = 1.7;
@@ -134,8 +137,11 @@ export function sideViewSpec(el, planes = []) {
   nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#333', 'stroke-width': 0.25, 'stroke-dasharray': '0.6 0.4' }));
   nodes.push(...dimLineH(cx - r, groundY + 1.4, cx + r, `Ø ${fmt(d, 1)} m`, fs));
   nodes.push(...dimLineV(1.4, groundY, apexY, `H ${fmt(hgt, 2)} m`, fs));
-  nodes.push(h('text', { x: cx + 0.5, y: apexY + 1.4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, ['Mittelstange']));
-  nodes.push(h('text', { x: cx - r - 0.5, y: eaveY + 1.2, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Eckstange (${nLabel(el)} Stangen)`]));
+  nodes.push(...dimLineV(cx + r + 2.2, eaveY, apexY, `Δ ${fmt(delta, 2)} m`, fs));
+  nodes.push(h('circle', { cx, cy: apexY, r: (spec.rauchloch * d) / spec.d / 2, fill: '#fff', stroke: '#333', 'stroke-width': 0.2 }));
+  nodes.push(h('text', { x: cx + 0.5, y: apexY + 1.4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Mittelstange · Rauchloch Ø ${fmt((spec.rauchloch * d) / spec.d, 2)} mm`]));
+  nodes.push(h('text', { x: cx - r - 0.5, y: eaveY + 1.2, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Eckstange (${nLabel(el)}×, je ${fmt(wall, 2)} m)`]));
+  nodes.push(h('text', { x: cx + r + 0.5, y: (eaveY + apexY) / 2 - 1, 'font-size': fs, 'font-family': 'sans-serif', fill: '#333' }, [`Dachneigung ${spec.dachneigung}°`]));
   nodes.push(h('text', { x: cx, y: H - 0.5, 'text-anchor': 'middle', 'font-size': 2.1, 'font-family': 'sans-serif', fill: '#222' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
   return { W, H, nodes };
 }
@@ -210,15 +216,23 @@ function renderElement(el, plan, k, view, opts = {}) {
   if (isPlaneType(el.type)) {
     const parent = el.jurteId ? plan.elements.find((j) => j.id === el.jurteId && isJurteType(j.type)) : null;
     if (!parent) return hSvg(h('g', { class: 'element plane-orphan', 'data-el-id': el.id }));
-    const pts = planeGeometry(el, parent);
     const g = h('g', { class: 'element', 'data-el-id': el.id });
-    g.children.push(h('polygon', {
-      points: pts.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' '),
-      fill: el.color, 'fill-opacity': 0.4, stroke: el.color, 'stroke-width': 0.25,
-    }));
+    let cx = parent.x;
+    let cy = parent.y;
+    if (el.type === 'abdeckplane') {
+      const spec = jurteSpec(parent.type);
+      const r = ((spec.rauchloch * Math.min(parent.w, parent.h)) / spec.d) / 2;
+      g.children.push(h('circle', { cx: parent.x, cy: parent.y, r, fill: el.color, 'fill-opacity': 0.55, stroke: el.color, 'stroke-width': 0.25 }));
+    } else {
+      const pts = planeGeometry(el, parent);
+      cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      g.children.push(h('polygon', {
+        points: pts.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' '),
+        fill: el.color, 'fill-opacity': 0.4, stroke: el.color, 'stroke-width': 0.25,
+      }));
+    }
     if (el.label && showLabels) {
-      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
       const tp = view.textPx || 14;
       g.children.push(h('text', {
         class: 'el-label', 'pointer-events': 'none',

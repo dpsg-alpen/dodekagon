@@ -79,11 +79,13 @@ export function removeElement(plan, id) {
 }
 
 export function isPlaneType(type) {
-  return type === 'seitenplane' || type === 'doppelplane';
+  return type === 'seitenplane' || type === 'doppelplane' || type === 'abdeckplane';
 }
 
 export function planeSides(type) {
-  return type === 'doppelplane' ? 2 : 1;
+  if (type === 'doppelplane') return 2;
+  if (type === 'abdeckplane') return 0;
+  return 1;
 }
 
 export function jurteVertex(jurte, i) {
@@ -173,29 +175,90 @@ export function nearestJurte(plan, x, y, maxExtra = 4) {
   return best ? best.jurte : null;
 }
 
-export const WALL_HEIGHT = 1.8;
+export const WALL_HEIGHT = 1.65;
+export const SUPER_WALL_HEIGHT = 2.09;
 
-const JURTE_HEIGHT = { jurte: 2.8, superjurte: 3.2, gigajurte: 3.6 };
-const JURTE_DIA = { jurte: 6, superjurte: 8, gigajurte: 9 };
+// Maße nach Jurtenland-Wiki („Wichtige Maße“ + „Stückliste Jurte“, wiki.jurtenland.eu)
+export const JURTE_SPECS = {
+  kohte: { d: 4.1, wall: 1.65, delta: 1.0, dachneigung: 40, rauchloch: 0.6, mittel: 2.7, stange: 420 },
+  jurte: { d: 6, wall: 1.65, delta: 0.97, dachneigung: 21, rauchloch: 1.2, mittel: 2.9, stange: 420 },
+  superjurte: { d: 8, wall: 1.65, delta: 1.52, dachneigung: 24, rauchloch: 1.27, mittel: 3.2, stange: 510 },
+  gigajurte: { d: 9, wall: 1.65, delta: 1.85, dachneigung: 25, rauchloch: 1.27, mittel: 3.5, stange: 510 },
+};
+
+export function wallHeight(el) {
+  const spec = jurteSpec(el.type);
+  const wall = el.super ? SUPER_WALL_HEIGHT : spec.wall;
+  return Math.round(((wall * Math.min(el.w, el.h)) / spec.d) * 100) / 100;
+}
+
+export function jurteSpec(type) {
+  return JURTE_SPECS[type] || JURTE_SPECS.jurte;
+}
 
 export function jurteHeight(type, diameter) {
-  const base = JURTE_DIA[type] || 6;
-  return Math.round((((JURTE_HEIGHT[type] || 2.8) * diameter) / base) * 100) / 100;
+  const spec = jurteSpec(type);
+  return Math.round((spec.mittel * diameter * 100) / spec.d) / 100;
 }
 
 export function roofSlopeLength(el) {
-  const r = Math.min(el.w, el.h) / 2;
-  const h = jurteHeight(el.type, Math.min(el.w, el.h));
-  return Math.hypot(r, h - WALL_HEIGHT);
+  const d = Math.min(el.w, el.h);
+  const spec = jurteSpec(el.type);
+  return Math.hypot(d / 2, (spec.delta * d) / spec.d);
+}
+
+export function stueckliste(plan) {
+  const lines = [];
+  const byType = {};
+  for (const el of plan.elements) {
+    if (isJurteType(el.type)) (byType[el.type] = byType[el.type] || []).push(el);
+  }
+  let planes = 0;
+  let doppel = 0;
+  let abdeck = 0;
+  let planeArea = 0;
+  for (const el of plan.elements) {
+    if (!isPlaneType(el.type)) continue;
+    planes++;
+    if (el.type === 'doppelplane') doppel++;
+    if (el.type === 'abdeckplane') abdeck++;
+    const j = el.jurteId ? getElement(plan, el.jurteId) : null;
+    if (j && isJurteType(j.type) && el.type !== 'abdeckplane') {
+      planeArea += planeSides(el.type) * jurteSideLength(j.type, j.w, j.h) * (el.depth || 1.5);
+    }
+  }
+  for (const [type, els] of Object.entries(byType)) {
+    const n = jurteCorners(type);
+    const spec = jurteSpec(type);
+    const count = els.length;
+    const superCount = els.filter((e) => e.super).length;
+    const normalCount = count - superCount;
+    const label = `${count}× ${SYMBOLS[type].label}`;
+    lines.push(`${label}: 1 Jurtendach Ø ${Math.round(spec.d * 100)} cm · Jurtenkreuz/Spinne ${n}-fach · Abdeckplane mit Rundleine · 2 Mittelstangen à ${spec.stange} cm · 1 Blockseilrolle · 2 Kunsthanfseile (300 + ${spec.stange === 420 ? 600 : 900} cm)`);
+    if (normalCount) lines.push(`  ${normalCount * n}× Aufstellstäbe min 165 cm · ${(normalCount * n) / 2}× Doppelzeltbahn 323×165 cm (oder ${normalCount * 2 * n} Viereckbahnen)`);
+    if (superCount) lines.push(`  ${superCount * n}× Super-Aufstellstäbe min 209 cm · ${(superCount * n) / 2}× Super-Doppelzeltbahn 323×209 cm (oder ${superCount * 2 * n} Super-Viereckplanen)`);
+    lines.push(`  ${count * n}× Heringe · ${count * n}× Abspannseile min ${spec.stange === 420 ? 300 : 450} cm · ${count * n}× Erdnägel`);
+    lines.push(`  ${count * n}× Dachlatten 44×24 mm à ${fmt2(roofSlopeLength(els[0]))} m (Gerüst)`);
+  }
+  if (planes) lines.push(`${planes}× Seitenplane (davon ${doppel} Doppel) · ${fmt2(planeArea)} m² Planenfläche${abdeck ? ` · ${abdeck}× Abdeckplane (Rauchloch)` : ''}`);
+  const st = jurteStats(plan);
+  if (st.count) lines.push(`Gesamt: ${st.count} Zelte · Grundfläche ${fmt2(st.flaeche)} m² · Kapazität ≈ ${st.personenSitzen} Pers. sitzend / ${st.personenSchlafen} schlafend (Wiki) · ${st.connections} Verbindungen`);
+  return lines;
+}
+
+function fmt2(n) {
+  return Number(n).toFixed(2).replace('.', ',');
 }
 
 export function explodedParts(plan, el) {
   const n = jurteCorners(el.type);
   const d = Math.min(el.w, el.h);
   const parts = [
-    { kind: 'Mittelstange', count: 1, length: jurteHeight(el.type, d) },
-    { kind: 'Eckstangen', count: n, length: WALL_HEIGHT },
-    { kind: 'Dachlatten', count: n, length: roofSlopeLength(el) },
+    { kind: 'Mittelstange', count: 2, length: jurteHeight(el.type, d) },
+    { kind: 'Eckstangen (Aufstellstäbe)', count: n, length: wallHeight(el) },
+    { kind: 'Dachlatten 44×24 mm', count: n, length: roofSlopeLength(el) },
+    { kind: 'Jurtendach', count: 1, length: d },
+    { kind: 'Abdeckplane (Rauchloch)', count: 1, area: Math.PI * Math.pow((jurteSpec(el.type).rauchloch * d) / jurteSpec(el.type).d / 2, 2), length: (jurteSpec(el.type).rauchloch * d) / jurteSpec(el.type).d, width: 0 },
   ];
   for (const p of plan.elements) {
     if (!isPlaneType(p.type) || p.jurteId !== el.id) continue;
@@ -267,7 +330,10 @@ export function jurteSnap(plan, el, x, y) {
       const vy = other.y + Math.sin(radV) * (r + ro);
       const dv = Math.hypot(vx - x, vy - y);
       if (dv <= threshold && (!best || dv < best.d)) {
-        best = { d: dv, x: vx, y: vy, rotation: norm360(phiVert + 270) % stepA, kind: 'corner' };
+        best = {
+          d: dv, x: vx, y: vy, rotation: norm360(phiVert + 270) % stepA, kind: 'corner',
+          marker: { x: other.x + Math.cos(radV) * ro, y: other.y + Math.sin(radV) * ro },
+        };
       }
       if (nA === nB) {
         const phiEdge = other.rotation - 90 + (i + 0.5) * stepB;
@@ -276,7 +342,10 @@ export function jurteSnap(plan, el, x, y) {
         const ey = other.y + Math.sin(radE) * (ap + apo);
         const de = Math.hypot(ex - x, ey - y);
         if (de <= threshold && (!best || de < best.d)) {
-          best = { d: de, x: ex, y: ey, rotation: norm360(other.rotation), kind: 'edge' };
+          best = {
+            d: de, x: ex, y: ey, rotation: norm360(other.rotation), kind: 'edge',
+            marker: { x: other.x + Math.cos(radE) * apo, y: other.y + Math.sin(radE) * apo },
+          };
         }
       }
     }
@@ -324,6 +393,14 @@ export function jurteStats(plan) {
     minY = Math.min(minY, j.y - r);
     maxY = Math.max(maxY, j.y + r);
   }
+  let personenSchlafen = 0;
+  let personenSitzen = 0;
+  for (const j of js) {
+    const area = jurteArea(j.type, j.w, j.h);
+    const factor = area / 27;
+    personenSchlafen += Math.round(12 * factor);
+    personenSitzen += Math.round(40 * factor);
+  }
   return {
     count: js.length,
     eckstangen,
@@ -334,6 +411,8 @@ export function jurteStats(plan) {
     planes: planes.length,
     doppelplanen,
     planeArea,
+    personenSchlafen,
+    personenSitzen,
     bbox: js.length ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY } : null,
   };
 }
@@ -409,6 +488,7 @@ export function deserializePlan(json) {
             depth: Number.isFinite(e.depth) && e.depth > 0 ? Number(e.depth) : 1.5,
           }
         : {}),
+      ...(isJurteType(e.type) && e.super === true ? { super: true } : {}),
     }));
   return createPlan({
     name: typeof data.name === 'string' ? data.name : 'Jurten-Konstruktion',

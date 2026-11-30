@@ -152,14 +152,29 @@ body {
   bottom: 0;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   padding: 3px 10px;
   font-size: 12px;
   color: #444;
   background: rgba(255, 255, 255, 0.92);
   border-top: 1px solid var(--line);
-  pointer-events: none;
 }
+#statusbar .hint { white-space: nowrap; }
+#cmdline {
+  flex: 0 1 380px;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #faf9f5;
+  pointer-events: auto;
+}
+#cmdline:focus { outline: 2px solid #2563eb; background: #fff; }
+
+#snap-marker polygon { fill: #f59e0b; stroke: #b45309; }
+#measure-line line { stroke: #db2777; stroke-width: 1.5; }
+#measure-line text { fill: #db2777; font-size: 13px; font-family: sans-serif; }
 
 #sidebar {
   overflow-y: auto;
@@ -210,6 +225,8 @@ body {
 .overview-sub { font-weight: 600; color: #555; margin: 6px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
 .overview-row { padding: 1px 0; color: #333; }
 .overview-row.jurte { padding-left: 10px; color: #6b4fa0; }
+ul.stueckliste { margin: 2px 0 6px; padding-left: 16px; font-size: 12px; color: #444; }
+ul.stueckliste li { margin: 1px 0; }
 
 #element-list { list-style: none; margin: 0; padding: 0; }
 #element-list li { margin-bottom: 3px; }

@@ -100,7 +100,7 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   viewMode.value = 'side';
   viewMode.dispatchEvent(new window.Event('change'));
   assert.ok(svg.textContent.includes('Seitenansicht'), 'Seitenansicht rendert nicht');
-  assert.ok(svg.textContent.includes('H 2,80 m'), 'Höhenmaß fehlt in Seitenansicht');
+  assert.ok(svg.textContent.includes('H 2,90 m'), 'Höhenmaß fehlt in Seitenansicht');
   viewMode.value = 'exploded';
   viewMode.dispatchEvent(new window.Event('change'));
   assert.ok(svg.textContent.includes('Explosionszeichnung'), 'Explosion rendert nicht');
@@ -108,4 +108,25 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   viewMode.value = 'plan';
   viewMode.dispatchEvent(new window.Event('change'));
   assert.ok(svg.querySelector('#world'), 'Grundriss nach Wechsel nicht wieder da');
+
+  const cmd = document.querySelector('#cmdline');
+  cmd.value = 'ansicht seite';
+  cmd.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.ok(svg.textContent.includes('Seitenansicht'), 'Befehlszeile: ansicht seite rendert nicht');
+  cmd.value = 'ansicht grundriss';
+  cmd.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.ok(svg.querySelector('#world'), 'Befehlszeile: zurueck zu grundriss klappt nicht');
+  cmd.value = 'stangenliste';
+  cmd.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+  document.querySelector('#btn-measure').click();
+  down(300, 300);
+  up(300, 300);
+  down(400, 300);
+  up(400, 300);
+  const mline = svg.querySelector('#measure-line');
+  assert.ok(mline, 'Messlinie fehlt nach zwei Klicks');
+  assert.ok(mline.textContent.includes('m'), 'Messwert fehlt');
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.ok(!svg.querySelector('#measure-line'), 'Esc beendet Messmodus nicht');
 });

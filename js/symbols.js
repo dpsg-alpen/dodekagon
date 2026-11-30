@@ -49,6 +49,7 @@ function jurteSymbol(label, corners, sizeM, color) {
 }
 
 export const SYMBOLS = {
+  kohte: jurteSymbol('Kohte (4,1 m)', 4, 4.1, '#4f7a3a'),
   jurte: jurteSymbol('Jurte (6 m)', 12, 6, '#c07f2e'),
   superjurte: jurteSymbol('Superjurte (8 m)', 16, 8, '#b0532f'),
   gigajurte: jurteSymbol('Gigajurte (9 m)', 18, 9, '#8a5fc0'),
@@ -85,6 +86,18 @@ export const SYMBOLS = {
       const w = el.w / 2;
       const d = el.h / 2;
       return [h('polygon', { points: `${-w},${-d} ${w},${-d} ${w},${d} ${-w / 2},${d} ${-w / 2},${-d / 2} ${-w},${-d / 2}`, ...shape(el, { 'fill-opacity': 0.45 }) })];
+    },
+  },
+  abdeckplane: {
+    label: 'Abdeckplane (Rauchloch)', category: 'zubehoer', defaultSize: { w: 1.2, h: 1.2 }, color: '#6b7280', defaultLabel: 'Abdeckplane',
+    draw(h, el) {
+      return [h('circle', { cx: 0, cy: 0, r: Math.min(el.w, el.h) / 2, ...shape(el, { 'fill-opacity': 0.55 }) })];
+    },
+  },
+  dreieck: {
+    label: 'Dreieckzeltbahn', category: 'markierung', defaultSize: { w: 3.2, h: 2.8 }, color: '#8d6e63',
+    draw(h, el) {
+      return [h('polygon', { points: `0,${-el.h / 2} ${el.w / 2},${el.h / 2} ${-el.w / 2},${el.h / 2}`, ...shape(el, { 'fill-opacity': 0.4 }) })];
     },
   },
   text: {

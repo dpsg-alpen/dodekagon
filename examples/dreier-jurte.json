@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "name": "Dreier-Jurte",
+  "width": 40,
+  "height": 36,
+  "gridSize": 5,
+  "showGrid": true,
+  "meta": {
+    "title": "Dreier-Jurte (Vorlage nach Jurtenland-Wiki)",
+    "event": "Dreier-Jurte – 3 Jurtendächer wabenförmig verbunden, 73,5 m², 60–80 Personen",
+    "date": "",
+    "author": "Stamm Alpen"
+  },
+  "overlays": { "legend": true, "compass": true, "scaleBar": true, "title": true },
+  "layers": { "planes": true, "connections": true, "dims": true, "labels": true },
+  "elements": [
+    { "id": "dj-01", "type": "jurte", "x": 20, "y": 20, "w": 6, "h": 6, "rotation": 0, "label": "Jurte 1", "color": "#c07f2e" },
+    { "id": "dj-02", "type": "jurte", "x": 25.598, "y": 21.5, "w": 6, "h": 6, "rotation": 0, "label": "Jurte 2", "color": "#c07f2e" },
+    { "id": "dj-03", "type": "jurte", "x": 21.5, "y": 25.598, "w": 6, "h": 6, "rotation": 0, "label": "Jurte 3", "color": "#c07f2e" },
+    { "id": "dj-04", "type": "abdeckplane", "jurteId": "dj-01", "side": 0, "depth": 1.5, "x": 20, "y": 20, "w": 1.2, "h": 1.2, "rotation": 0, "label": "Abdeckplane", "color": "#6b7280" },
+    { "id": "dj-05", "type": "dreieck", "x": 22.2, "y": 21.9, "w": 3.2, "h": 2.8, "rotation": 0, "label": "Dreieckzeltbahn (Mitte)", "color": "#8d6e63" },
+    { "id": "dj-06", "type": "text", "x": 23, "y": 14, "w": 20, "h": 3, "rotation": 0, "label": "Dreier-Jurte – 60–80 Personen", "color": "#222222" }
+  ]
+}

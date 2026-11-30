@@ -5,16 +5,35 @@ echte n-Ecke planen, zu Burg-Konstruktionen zusammenschließen und als Plan/PDF 
 Ohne Installation, ohne Build-Schritt, komplett clientseitig – ideal fürs Teilen im Stamm oder
 als GitHub Pages.
 
-## Die drei Basis-Jurten
+## Die Basis-Zelte (Maße nach Jurtenland-Wiki)
 
-| Typ | Durchmesser | Ecken (Eckstangen) | Seitenlänge |
-|---|---|---|---|
-| Jurte | 6 m | 12 | ≈ 1,55 m |
-| Superjurte | 8 m | 16 | ≈ 1,56 m |
-| Gigajurte (Schwarzzelt) | 9 m | 18 | ≈ 1,56 m |
+Alle Maße aus dem [Jurtenland-Wiki](https://wiki.jurtenland.eu/wiki/Hauptseite)
+(„Wichtige Maße“, „Stückliste Jurte“, „Wieviel Menschen passen in eine Jurte?“, „Dreier-Jurte“):
+
+| Typ | Durchmesser | Ecken (Eckstangen/Aufstellstäbe) | Seitenlänge | Seitenhöhe | Dacherhöhung Δ | Dachneigung | Rauchloch |
+|---|---|---|---|---|---|---|---|
+| Kohte | 4,10 m | 4 | 1,57 m | 1,65 m | 1,00 m | 40° | 0,60 m |
+| Jurte | 6 m (607 cm) | 12 | 1,57 m | 1,65 m | 0,97 m | 21° | 1,20 m |
+| Superjurte (Großjurte) | 8 m (805 cm) | 16 | 1,56 m | 1,65 m | 1,52 m | 24° | 1,27 m |
+| Gigajurte | 9 m (916 cm) | 18 | 1,56 m | 1,65 m | 1,85 m | 25° | 1,27 m |
+
+Dazu pro Jurte schaltbar: **Super-Variante** (Seitenhöhe 2,09 m, Super-Doppelzeltbahnen 323×209 cm,
+Aufstellstäbe min 209 cm – Checkbox in den Eigenschaften).
 
 Jede Jurte wird als echtes n-Eck gezeichnet: Außenpolygon, **Mittelstange** (Punkt in der Mitte),
-**Eckstangen** (Punkte auf den Ecken) und Speichen (Dachstangen) vom Zentrum zu den Ecken.
+**Eckstangen** (Punkte auf den Ecken) und Speichen (Dachlatten) vom Zentrum zu den Ecken.
+**Abdeckplane** (Rauchloch-Abdeckung) und **Seiten-/Doppelplanen** docken an Jurten an.
+**Dreieckzeltbahn** als Markierung (z. B. für die Mitte einer Dreier-Jurte).
+
+## Stückliste & Kapazität
+
+Die Sidebar zeigt eine **vollständige Stückliste** nach Wiki-Vorbild: Jurtendach, Jurtenkreuz/Spinne
+(n-fach), Abdeckplane, 2 Mittelstangen (420/510 cm), Aufstellstäbe, Doppelzeltbahnen (n/2) bzw.
+Viereckbahnen, Heringe, Abspannseile, Erdnägel, Blockseilrolle, Seile, Dachlatten 44×24 mm –
+plus Seitenplanen und Kapazität (6-m-Jurte: bis 40 sitzend / 12 schlafend laut Wiki).
+
+**Vorlagen:** „Beispiel“ lädt die Jurtenburg, Befehl `beispiel dreier` die **Dreier-Jurte**
+(3 Jurtendächer wabenförmig verbunden, 73,5 m², 60–80 Personen – `examples/dreier-jurte.json`).
 
 ## Jurtenburgen bauen (Snap)
 
@@ -84,8 +103,9 @@ Dazu **CAD-typisch**:
 - **Export:** PNG und SVG (Vektor) sowie Drucken → PDF. Beim Druck wird die Konstruktion
   automatisch auf eine A4-Seite (quer/hoch je nach Format) eingepasst – Legende, Nordpfeil,
   Maßstab und Titelblock sitzen am Seitenrand.
-- **Beispiel:** „Beispiel“ lädt `examples/beispiel-jurtenburg.json` (Jurtenburg aus 5 Jurten +
-  Superjurte + Gigajurte mit Verbindungen).
+- **Beispiele/Vorlagen:** „Beispiel“ lädt `examples/beispiel-jurtenburg.json` (Jurtenburg aus
+  5 Jurten + Superjurte + Gigajurte mit Verbindungen), Befehl `beispiel dreier` lädt
+  `examples/dreier-jurte.json` (Dreier-Jurte nach Wiki).
 
 ## Starten
 

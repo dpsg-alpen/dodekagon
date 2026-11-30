@@ -49,13 +49,18 @@
     <span id="zoom-label">100 %</span>
     <button type="button" id="btn-zoom-in" title="Vergrößern">+</button>
     <button type="button" id="btn-zoom-fit" title="Gesamten Plan anzeigen">Anpassen</button>
+    <button type="button" id="btn-measure" title="Messen: zwei Punkte auf der Fläche klicken">📏 Messen</button>
   </div>
 </header>
 <div id="main">
   <aside id="palette"></aside>
   <div id="canvas-wrap">
     <svg id="canvas" tabindex="0"></svg>
-    <div id="statusbar"><span id="status-pos"></span><span id="status-sel"></span></div>
+    <div id="statusbar">
+      <span id="status-pos"></span><span id="status-sel"></span>
+      <input id="cmdline" type="text" placeholder="Befehl … ( „/“ fokussiert, „hilfe“ listet Befehle )" autocomplete="off" spellcheck="false">
+      <span class="hint">Einheit: Meter · Strg+Z/Y · Esc = Abbruch</span>
+    </div>
   </div>
   <aside id="sidebar">
     <section>
@@ -76,6 +81,7 @@
         <div class="field"><label for="prop-h">Höhe (m)</label><input id="prop-h" type="number" min="1" step="1"></div>
         <div class="field"><label for="prop-rot">Drehung (°)</label><input id="prop-rot" type="number" min="0" max="359" step="15"></div>
         <div class="field" id="prop-jurte-row" hidden><label>Jurte</label><span id="prop-jurte"></span></div>
+        <div class="field" id="prop-super-row" hidden><label><input type="checkbox" id="prop-super"> Super (Seitenhöhe 2,09 m)</label></div>
         <div class="field" id="prop-plane-row" hidden>
           <label>Plane an</label><span id="prop-plane-info"></span>
         </div>

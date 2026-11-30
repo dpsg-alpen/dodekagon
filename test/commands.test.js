@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execCommand, COMMANDS } from '../js/commands.js';
+
+function mockActions() {
+  const calls = [];
+  const rec = (name) => (...args) => {
+    calls.push([name, ...args]);
+    return { ok: true, message: name };
+  };
+  return {
+    calls,
+    actions: {
+      place: rec('place'), neu: rec('neu'), beispiel: rec('beispiel'), speichern: rec('speichern'),
+      oeffnen: rec('oeffnen'), png: rec('png'), svg: rec('svg'), drucken: rec('drucken'),
+      zoomPct: rec('zoomPct'), zoomFit: rec('zoomFit'), ansicht: rec('ansicht'), ebene: rec('ebene'),
+      messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
+      loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
+    },
+  };
+}
+
+test('hilfe listet Befehle', () => {
+  const { actions } = mockActions();
+  const r = execCommand('hilfe', actions);
+  assert.ok(r.ok);
+  assert.ok(r.message.includes('ansicht'));
+  assert.ok(r.message.includes('stangenliste'));
+  assert.ok(COMMANDS.length >= 15);
+});
+
+test('Symbolnamen starten Platziermodus', () => {
+  const { calls, actions } = mockActions();
+  const r = execCommand('gigajurte', actions);
+  assert.deepEqual(calls, [['place', 'gigajurte']]);
+  assert.ok(r.ok);
+});
+
+test('ansicht/ebene/zoom parsen Argumente', () => {
+  const { calls, actions } = mockActions();
+  execCommand('ansicht seite', actions);
+  execCommand('ansicht explosion', actions);
+  execCommand('ebene planen aus', actions);
+  execCommand('ebene bemaßung an', actions);
+  execCommand('zoom 150', actions);
+  execCommand('zoom anpassen', actions);
+  assert.deepEqual(calls, [
+    ['ansicht', 'side'],
+    ['ansicht', 'exploded'],
+    ['ebene', 'planes', false],
+    ['ebene', 'dims', true],
+    ['zoomPct', 150],
+    ['zoomFit'],
+  ]);
+});
+
+test('ungueltige Befehle melden Fehler', () => {
+  const { calls, actions } = mockActions();
+  assert.equal(execCommand('bla', actions).ok, false);
+  assert.equal(execCommand('ansicht mond', actions).ok, false);
+  assert.equal(execCommand('ebene foo an', actions).ok, false);
+  assert.equal(execCommand('zoom abc', actions).ok, false);
+  assert.equal(execCommand('', actions), null);
+  assert.equal(calls.length, 0);
+});
+
+test('Aktionen wie neu/speichern/undo werden durchgereicht', () => {
+  const { calls, actions } = mockActions();
+  execCommand('beispiel dreier', actions);
+  execCommand('neu', actions);
+  execCommand('speichern', actions);
+  execCommand('undo', actions);
+  execCommand('messen', actions);
+  execCommand('stangenliste', actions);
+  execCommand('info', actions);
+  execCommand('drucken', actions);
+  assert.deepEqual(calls.map((c) => c[0]), ['beispiel', 'neu', 'speichern', 'undo', 'messen', 'stangenliste', 'info', 'drucken']);
+  assert.equal(calls[0][1], 'dreier');
+});
