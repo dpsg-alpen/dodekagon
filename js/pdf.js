@@ -1,4 +1,4 @@
-import { h, fmt } from './spec.js';
+import { h } from './spec.js';
 import { renderElement, dimsSpec } from './render.js';
 import { jurteConnections, isPlaneType } from './model.js';
 import { isJurteType } from './symbols.js';
@@ -188,7 +188,7 @@ function buildPdf(pageW, pageH, ops, gsDefs, meta) {
   const stream = ops.join('\n');
   objects[6] = `<< /Length ${enc.encode(stream).length} >>\nstream\n${stream}\nendstream`;
   gsDefs.forEach((d, i) => { objects[7 + i] = d; });
-  objects[7 + gsDefs.length] = `<< /Title (${pdfStr(meta.title || '')}) /Author (${pdfStr(meta.author || '')}) /Creator (Dodekagon CAD) /Producer (Dodekagon CAD) >>`;
+  objects[7 + gsDefs.length] = `<< /Title (${pdfStr(meta.title || '')}) /Author (${pdfStr(meta.author || '')}) /Creator (Dodekagon) /Producer (Dodekagon) >>`;
 
   let pdf = '%PDF-1.4\n';
   const offsets = [0];
@@ -237,7 +237,7 @@ function titleBlockNodes(plan, PW, PH, scaleText) {
   kids.push(value(colX[1] + 4, y0 + rows[0] + 15, (plan.meta.author || '—').slice(0, 20)));
   kids.push(label(colX[1] + 4, y0 + rows[1] + 8, 'BLATT'));
   kids.push(value(colX[1] + 4, y0 + rows[1] + 15, '1 / 1'));
-  kids.push(label(colX[2] + 4, y0 + rows[0] + 8, 'CAD'));
+  kids.push(label(colX[2] + 4, y0 + rows[0] + 8, 'WERKZEUG'));
   kids.push(value(colX[2] + 4, y0 + rows[0] + 15, 'DODEKAGON', true));
   kids.push(label(colX[2] + 4, y0 + rows[1] + 8, 'FORMAT'));
   kids.push(value(colX[2] + 4, y0 + rows[1] + 15, PW > PH ? 'A4 quer' : 'A4 hoch'));
@@ -299,7 +299,7 @@ export function buildPlanPdf(plan, opts = {}) {
   nodes.push(h('g', { transform: `translate(${ox} ${oy}) scale(${s})` }, world));
 
   nodes.push(...titleBlockNodes(plan, PW, PH, scaleText));
-  nodes.push(h('text', { x: x0 + 4, y: y0 + 10, 'font-size': 9, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#000' }, [`DODEKAGON · CAD – ${plan.meta.event || plan.meta.title || plan.name}`]));
+  nodes.push(h('text', { x: x0 + 4, y: y0 + 10, 'font-size': 9, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#000' }, [`DODEKAGON – ${plan.meta.event || plan.meta.title || plan.name}`]));
 
   const ctx = { ops: [], m: [1, 0, 0, 1, 0, 0], pageH: PH, gs: {}, gsDefs: [] };
   specToOps(h('g', {}, nodes), ctx);

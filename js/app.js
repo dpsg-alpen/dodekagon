@@ -523,7 +523,7 @@ function syncToolbar() {
   $('#chk-layer-label').checked = plan.layers.labels !== false;
   $('#view-mode').value = viewMode;
   syncModeButtons();
-  document.title = `${plan.name} – Dodekagon CAD`;
+  document.title = `${plan.name} – Dodekagon`;
 }
 
 function syncModeButtons() {

@@ -66,11 +66,11 @@ Jurtenliste (Typ, Stangenanzahl, Seitenlänge, Belegung/Beschriftung).
 
 ## Design
 
-Dark-CAD-Theme: dunkles Chrome (Toolbar/Panels), dunkles Zeichen-Canvas mit feinem Raster,
-blaue Akzente (Auswahl, Fadenkreuz, Fang), monospace Befehlszeile. Reines CAD – ohne
-Karten-Overlays wie Nordpfeil/Legende; Maßstab und Titelblock erscheinen im Druck/PDF.
+Dunkles Theme: dunkles Chrome (Toolbar/Panels), dunkles Zeichen-Canvas mit feinem Raster,
+blaue Akzente (Auswahl, Fadenkreuz, Fang), monospace Befehlszeile. Ohne Karten-Overlays
+wie Nordpfeil/Legende; Maßstab und Titelblock erscheinen im Druck/PDF.
 
-## CAD-Features
+## Funktionen
 
 - **Fadenkreuz-Cursor** folgt der Maus im Grundriss; Koordinaten live in der Statusleiste
 - **Gummiband-Mehrfachauswahl:** links auf leere Fläche ziehen → alle Elemente im Rechteck
@@ -87,7 +87,7 @@ Karten-Overlays wie Nordpfeil/Legende; Maßstab und Titelblock erscheinen im Dru
 - **Explosionszeichnung = grafische Stückliste** der ausgewählten Jurte (Titel „Stückliste
   (Explosionszeichnung)“); die textliche Stückliste steht in der Sidebar bzw. per Befehl
 
-## CAD-Ansichten
+## Ansichten
 
 Über die **Ansicht**-Auswahl oben in der Werkzeugleiste:
 
@@ -99,14 +99,14 @@ Karten-Overlays wie Nordpfeil/Legende; Maßstab und Titelblock erscheinen im Dru
   1× Mittelstange, n× Eckstangen, n× Dachlatten (jeweils mit Länge in m) + angebundene
   Seitenplanen (Fläche in m²)
 
-Dazu **CAD-typisch**:
+Dazu:
 - **Bemaßung** im Grundriss: Ist eine Jurte ausgewählt, erscheinen Maßlinien für
   Durchmesser (Ø) und Seitenlänge
 - **Ebenen** (Sidebar): Seitenplanen, Verbindungen, Bemaßung, Beschriftungen einzeln
-  ein-/ausblenden – wie Layer in CAD; Ebenen sind reine Ansichtseinstellungen und landen
+  ein-/ausblenden – wie Layer; Ebenen sind reine Ansichtseinstellungen und landen
   nicht im Undo-Verlauf
-- Maße: Jurte 6 m → Mittelstange 2,80 m, Superjurte 8 m → 3,20 m, Gigajurte 9 m → 3,60 m;
-  Wandhöhe (Eckstangen) 1,80 m; Seitenlänge aller Typen ≈ 1,55 m
+- Maße (Wiki): Jurte 6 m → Mittelstange 2,90 m, Superjurte 8 m → 3,20 m, Gigajurte 9 m → 3,50 m;
+  Wandhöhe (Eckstangen/Aufstellstäbe) 1,65 m (Super 2,09 m); Seitenlänge ≈ 1,57 m
 
 ## Bedienung
 
@@ -119,7 +119,7 @@ Dazu **CAD-typisch**:
   Panel; bei Jurten zusätzlich Eckstangen-Anzahl, Durchmesser und Seitenlänge. Doppelklick auf
   ein Element springt ins Beschriftungsfeld.
 - **Raster:** einstellbar in Metern (Standard 5 m); Zeichenfläche-Größe ebenfalls in Metern.
-- **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg – reines CAD).
+- **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg).
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.
 - **Speichern/Laden:** als JSON (Speichern/Öffnen, Strg+S) oder benannt im Browser (Pläne…,
   localStorage); Autosave des aktuellen Stands.
