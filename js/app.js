@@ -15,11 +15,15 @@ let plan = M.createPlan();
 let view = { scale: 14, zoom: 1, tx: 60, ty: 60, textPx: 14 };
 let viewMode = 'plan';
 let selectionId = null;
+let selectedIds = [];
 let placeType = null;
 let snapMarker = null;
 let measureMode = false;
 let measurePts = [];
 let measureLine = null;
+let fangOn = true;
+let spaceDown = false;
+let mouseScreen = null;
 const history = new M.History();
 let drag = null;
 let dragSnapshot = null;
@@ -51,6 +55,7 @@ function mutate(fn) {
 function loadPlan(p) {
   plan = p;
   selectionId = null;
+  selectedIds = [];
   placeType = null;
   history.clear();
   history.push(M.serializePlan(plan));
@@ -92,10 +97,11 @@ function placeElementAt(type, wpt) {
     }
     const el = M.addPlane(plan, type, jurte, wpt.x, wpt.y);
     selectionId = el.id;
+    selectedIds = [el.id];
     return;
   }
   const el = M.addElement(plan, type, wpt);
-  if (isJurteType(el.type)) {
+  if (fangOn && isJurteType(el.type)) {
     const js = M.jurteSnap(plan, el, el.x, el.y);
     if (js) {
       M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
@@ -103,6 +109,7 @@ function placeElementAt(type, wpt) {
     }
   }
   selectionId = el.id;
+  selectedIds = [el.id];
 }
 
 function renderAll() {
@@ -111,6 +118,8 @@ function renderAll() {
     drawHandles();
     drawSnapMarker();
     drawMeasure();
+    drawSelRect();
+    drawCrosshair();
     $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
   } else {
     const sel = selectionId ? M.getElement(plan, selectionId) : null;
@@ -257,6 +266,44 @@ function drawMeasure() {
   svg.appendChild(g);
 }
 
+function drawCrosshair() {
+  let g = svg.querySelector('#crosshair');
+  if (!g) {
+    g = R.hSvg(R.h('g', { id: 'crosshair', 'pointer-events': 'none', display: 'none' }, [
+      R.h('line', { class: 'ch-x', stroke: 'rgba(37,99,235,0.4)', 'stroke-width': 1 }),
+      R.h('line', { class: 'ch-y', stroke: 'rgba(37,99,235,0.4)', 'stroke-width': 1 }),
+    ]));
+    svg.appendChild(g);
+  }
+  if (viewMode !== 'plan' || !mouseScreen) {
+    g.setAttribute('display', 'none');
+    return;
+  }
+  g.removeAttribute('display');
+  const W = svg.clientWidth || 900;
+  const H = svg.clientHeight || 600;
+  const lx = g.querySelector('.ch-x');
+  const ly = g.querySelector('.ch-y');
+  lx.setAttribute('x1', 0); lx.setAttribute('x2', W);
+  lx.setAttribute('y1', mouseScreen.y); lx.setAttribute('y2', mouseScreen.y);
+  ly.setAttribute('x1', mouseScreen.x); ly.setAttribute('x2', mouseScreen.x);
+  ly.setAttribute('y1', 0); ly.setAttribute('y2', H);
+}
+
+function drawSelRect() {
+  const old = svg.querySelector('#sel-rect');
+  if (old) old.remove();
+  if (!drag || drag.mode !== 'select' || viewMode !== 'plan') return;
+  const r = svg.getBoundingClientRect();
+  const x = Math.min(drag.sx, drag.cx) - r.left;
+  const y = Math.min(drag.sy, drag.cy) - r.top;
+  const w = Math.abs(drag.cx - drag.sx);
+  const h = Math.abs(drag.cy - drag.sy);
+  const g = R.hSvg(R.h('g', { id: 'sel-rect', 'pointer-events': 'none' }));
+  g.appendChild(R.hSvg(R.h('rect', { x, y, width: w, height: h, fill: 'rgba(37,99,235,0.08)', stroke: '#2563eb', 'stroke-width': 1, 'stroke-dasharray': '4 3' })));
+  svg.appendChild(g);
+}
+
 function toggleMeasure(on) {
   measureMode = on === undefined ? !measureMode : on;
   if (!measureMode) {
@@ -382,7 +429,7 @@ function renderList() {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'list-row' + (el.id === selectionId ? ' active' : '');
+    b.className = 'list-row' + (selectedIds.includes(el.id) ? ' active' : '');
     b.appendChild(symbolIcon(el.type, 26, 20));
     const span = document.createElement('span');
     span.textContent = el.label || SYMBOLS[el.type]?.label || el.type;
@@ -399,9 +446,14 @@ function renderList() {
 function updateStatus(pos) {
   const posEl = $('#status-pos');
   const selEl = $('#status-sel');
-  posEl.textContent = pos ? `x ${pos.x.toFixed(1)} m · y ${pos.y.toFixed(1)} m` : '';
+  posEl.textContent = pos ? `x ${fmt(pos.x, 1)} m · y ${fmt(pos.y, 1)} m` : '';
   const el = selectionId ? M.getElement(plan, selectionId) : null;
-  selEl.textContent = el ? `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` – ${el.label}` : ''} (${el.w} × ${el.h} m)` : `${plan.elements.length} Elemente`;
+  const fang = `Fang: ${fangOn ? 'an' : 'aus'} · Raster ${fmt(plan.gridSize, 1)} m`;
+  if (selectedIds.length > 1) {
+    selEl.textContent = `${selectedIds.length} ausgewählt · ${fang}`;
+  } else {
+    selEl.textContent = el ? `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` – ${el.label}` : ''} (${el.w} × ${el.h} m) · ${fang}` : `${plan.elements.length} Elemente · ${fang}`;
+  }
 }
 
 function syncToolbar() {
@@ -449,6 +501,8 @@ function zoomAt(cx, cy, factor) {
   renderAll();
 }
 
+svg.addEventListener('auxclick', (e) => e.preventDefault());
+
 svg.addEventListener('pointerdown', (e) => {
   svg.focus();
   if (measureMode && viewMode === 'plan') {
@@ -464,6 +518,12 @@ svg.addEventListener('pointerdown', (e) => {
     return;
   }
   snapMarker = null;
+  if (e.button === 1 || spaceDown) {
+    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty };
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
   const hp = e.target.closest ? e.target.closest('.handle') : null;
   if (hp) {
     drag = { mode: hp.getAttribute('data-handle') };
@@ -471,13 +531,31 @@ svg.addEventListener('pointerdown', (e) => {
     svg.setPointerCapture(e.pointerId);
     return;
   }
+  if (placeType && isPlaneType(placeType)) {
+    mutate(() => placeElementAt(placeType, toWorld(e)));
+    placeType = null;
+    syncPlaceCursor();
+    return;
+  }
   const elNode = e.target.closest ? e.target.closest('g.element') : null;
   if (elNode) {
-    selectionId = elNode.getAttribute('data-el-id');
-    const el = M.getElement(plan, selectionId);
+    const id = elNode.getAttribute('data-el-id');
+    if (e.shiftKey) {
+      if (selectedIds.includes(id)) selectedIds = selectedIds.filter((x) => x !== id);
+      else selectedIds.push(id);
+    } else {
+      selectedIds = [id];
+    }
+    selectionId = selectedIds[selectedIds.length - 1] || null;
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
     if (el && !isPlaneType(el.type)) {
       const wpt = toWorld(e);
-      drag = { mode: 'move', dx: el.x - wpt.x, dy: el.y - wpt.y };
+      const base = {};
+      for (const sid of selectedIds) {
+        const x = M.getElement(plan, sid);
+        if (x) base[sid] = { x: x.x, y: x.y };
+      }
+      drag = { mode: 'move', startW: wpt, base };
       dragSnapshot = M.serializePlan(plan);
       svg.setPointerCapture(e.pointerId);
     }
@@ -485,17 +563,19 @@ svg.addEventListener('pointerdown', (e) => {
     return;
   }
   if (placeType) {
-    const wpt = toWorld(e);
-    mutate(() => placeElementAt(placeType, wpt));
+    mutate(() => placeElementAt(placeType, toWorld(e)));
     return;
   }
-  drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty };
+  drag = { mode: 'select', sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY };
   svg.setPointerCapture(e.pointerId);
 });
 
 svg.addEventListener('pointermove', (e) => {
+  const r = svg.getBoundingClientRect();
+  mouseScreen = { x: e.clientX - r.left, y: e.clientY - r.top };
   if (!drag) {
     updateStatus(toWorld(e));
+    drawCrosshair();
     return;
   }
   if (drag.mode === 'pan') {
@@ -504,20 +584,54 @@ svg.addEventListener('pointermove', (e) => {
     renderAll();
     return;
   }
+  if (drag.mode === 'select') {
+    drag.cx = e.clientX;
+    drag.cy = e.clientY;
+    renderAll();
+    return;
+  }
   const el = selectionId ? M.getElement(plan, selectionId) : null;
   if (!el) return;
   const wpt = toWorld(e);
   if (drag.mode === 'move') {
-    const rawX = wpt.x + drag.dx;
-    const rawY = wpt.y + drag.dy;
-    const js = isJurteType(el.type) ? M.jurteSnap(plan, el, rawX, rawY) : null;
-    if (js) {
-      M.updateElement(plan, el.id, { x: js.x, y: js.y, rotation: js.rotation });
-      snapMarker = js.marker || null;
+    let dx = wpt.x - drag.startW.x;
+    let dy = wpt.y - drag.startW.y;
+    if (e.shiftKey) {
+      if (Math.abs(dx) > Math.abs(dy)) dy = 0;
+      else dx = 0;
+    }
+    const primary = M.getElement(plan, selectionId);
+    let rot = null;
+    if (fangOn && primary && isJurteType(primary.type)) {
+      const rawX = drag.base[selectionId].x + dx;
+      const rawY = drag.base[selectionId].y + dy;
+      const js = M.jurteSnap(plan, primary, rawX, rawY);
+      if (js) {
+        dx = js.x - drag.base[selectionId].x;
+        dy = js.y - drag.base[selectionId].y;
+        rot = js.rotation;
+        snapMarker = js.marker || null;
+      } else {
+        snapMarker = null;
+      }
     } else {
-      M.moveElement(plan, el.id, rawX, rawY);
       snapMarker = null;
     }
+    for (const sid of Object.keys(drag.base)) {
+      const b = drag.base[sid];
+      const cur = M.getElement(plan, sid);
+      if (!cur || isPlaneType(cur.type)) continue;
+      const nx = b.x + dx;
+      const ny = b.y + dy;
+      if (sid === selectionId && fangOn && isJurteType(cur.type)) {
+        const js = M.jurteSnap(plan, cur, nx, ny);
+        if (js) M.updateElement(plan, sid, { x: js.x, y: js.y, rotation: js.rotation });
+        else M.moveElement(plan, sid, nx, ny);
+      } else {
+        M.moveElement(plan, sid, nx, ny);
+      }
+    }
+    if (rot !== null) M.updateElement(plan, selectionId, { rotation: rot });
   } else if (drag.mode === 'resize') {
     M.resizeElement(plan, el.id, Math.abs(wpt.x - el.x) * 2, Math.abs(wpt.y - el.y) * 2);
   } else if (drag.mode === 'rotate') {
@@ -528,13 +642,30 @@ svg.addEventListener('pointermove', (e) => {
 });
 
 svg.addEventListener('pointerup', () => {
-  if (drag && drag.mode !== 'pan' && dragSnapshot && M.serializePlan(plan) !== dragSnapshot) {
+  if (drag && drag.mode === 'select') {
+    const a = toWorld({ clientX: drag.sx, clientY: drag.sy });
+    const b = toWorld({ clientX: drag.cx, clientY: drag.cy });
+    const x0 = Math.min(a.x, b.x);
+    const x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y, b.y);
+    const y1 = Math.max(a.y, b.y);
+    selectedIds = plan.elements
+      .filter((el) => el.x >= x0 && el.x <= x1 && el.y >= y0 && el.y <= y1)
+      .map((el) => el.id);
+    selectionId = selectedIds[selectedIds.length - 1] || null;
+  }
+  if (drag && drag.mode !== 'pan' && drag.mode !== 'select' && dragSnapshot && M.serializePlan(plan) !== dragSnapshot) {
     history.push(dragSnapshot);
     autosave();
   }
   drag = null;
   dragSnapshot = null;
   renderAll();
+});
+
+svg.addEventListener('pointerleave', () => {
+  mouseScreen = null;
+  drawCrosshair();
 });
 
 svg.addEventListener('wheel', (e) => {
@@ -586,15 +717,21 @@ window.addEventListener('keydown', (e) => {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
+  if (e.key === ' ') {
+    spaceDown = true;
+    e.preventDefault();
+    return;
+  }
   if (e.key === 'Escape' && measureMode) {
     toggleMeasure(false);
     return;
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selectionId) {
+    if (selectedIds.length) {
       e.preventDefault();
       mutate(() => {
-        M.removeElement(plan, selectionId);
+        for (const id of [...selectedIds]) M.removeElement(plan, id);
+        selectedIds = [];
         selectionId = null;
       });
     }
@@ -606,10 +743,13 @@ window.addEventListener('keydown', (e) => {
     redo();
   } else if (ctrl && key === 'd') {
     e.preventDefault();
-    if (selectionId) {
+    if (selectedIds.length) {
       mutate(() => {
-        const c = M.duplicateElement(plan, selectionId);
-        selectionId = c ? c.id : null;
+        selectedIds = selectedIds.map((id) => {
+          const c = M.duplicateElement(plan, id);
+          return c ? c.id : id;
+        });
+        selectionId = selectedIds[selectedIds.length - 1] || null;
       });
     }
   } else if (ctrl && key === 's') {
@@ -618,19 +758,27 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     placeType = null;
     selectionId = null;
+    selectedIds = [];
     snapMarker = null;
     if (measureMode) toggleMeasure(false);
     syncPlaceCursor();
     renderAll();
-  } else if (e.key.startsWith('Arrow') && selectionId) {
+  } else if (e.key.startsWith('Arrow') && selectedIds.length) {
     e.preventDefault();
-    const el = M.getElement(plan, selectionId);
-    if (!el) return;
     const step = e.shiftKey ? 1 : plan.gridSize;
     const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
     const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-    mutate(() => M.moveElement(plan, el.id, el.x + dx, el.y + dy));
+    mutate(() => {
+      for (const id of selectedIds) {
+        const el = M.getElement(plan, id);
+        if (el) M.moveElement(plan, id, el.x + dx, el.y + dy);
+      }
+    });
   }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.key === ' ') spaceDown = false;
 });
 
 window.addEventListener('resize', () => renderAll());
@@ -810,18 +958,27 @@ function bindToolbar() {
     this._snap = null;
   });
   $('#btn-dup').addEventListener('click', () => {
-    if (!selectionId) return;
+    if (!selectedIds.length) return;
     mutate(() => {
-      const c = M.duplicateElement(plan, selectionId);
-      selectionId = c ? c.id : null;
+      selectedIds = selectedIds.map((id) => {
+        const c = M.duplicateElement(plan, id);
+        return c ? c.id : id;
+      });
+      selectionId = selectedIds[selectedIds.length - 1] || null;
     });
   });
   $('#btn-del').addEventListener('click', () => {
-    if (!selectionId) return;
+    if (!selectedIds.length) return;
     mutate(() => {
-      M.removeElement(plan, selectionId);
+      for (const id of [...selectedIds]) M.removeElement(plan, id);
+      selectedIds = [];
       selectionId = null;
     });
+  });
+  $('#chk-fang').addEventListener('change', (e) => {
+    fangOn = e.target.checked;
+    toast(`Objektfang (Jurten-Snap): ${fangOn ? 'an' : 'aus'}`);
+    updateStatus();
   });
 }
 
@@ -943,6 +1100,15 @@ function commandActions() {
       const lines = M.stueckliste(plan);
       return { ok: true, message: lines.length ? lines.join(' | ') : 'Keine Jurten vorhanden' };
     },
+    stangenlisteCopy: async () => {
+      const lines = M.stueckliste(plan);
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        return { ok: true, message: `Stückliste (${lines.length} Zeilen) in die Zwischenablage kopiert` };
+      } catch {
+        return { ok: false, message: 'Zwischenablage nicht verfügbar – siehe Sidebar' };
+      }
+    },
     loeschen: () => {
       if (!selectionId) return { ok: false, message: 'Kein Element ausgewählt' };
       mutate(() => { M.removeElement(plan, selectionId); selectionId = null; });
@@ -960,14 +1126,28 @@ function commandActions() {
 
 function wireCommandLine() {
   const cmd = $('#cmdline');
+  const hist = [];
+  let hi = -1;
   cmd.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Enter') {
-      const r = execCommand(cmd.value, commandActions());
+      const line = cmd.value.trim();
+      if (line) {
+        hist.push(line);
+        hi = hist.length;
+      }
+      const r = execCommand(line, commandActions());
       if (r) toast(r.message);
       cmd.value = '';
       cmd.blur();
       svg.focus();
+      e.preventDefault();
+    } else if (e.key === 'ArrowUp') {
+      if (hi > 0) { hi--; cmd.value = hist[hi] || ''; }
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown') {
+      if (hi < hist.length - 1) { hi++; cmd.value = hist[hi] || ''; }
+      else { hi = hist.length; cmd.value = ''; }
       e.preventDefault();
     } else if (e.key === 'Escape') {
       cmd.value = '';

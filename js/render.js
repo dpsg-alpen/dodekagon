@@ -156,7 +156,7 @@ export function explodedSpec(el, plan) {
   const W = 36;
   const H = parts.length * rowH + 7;
   const nodes = [];
-  nodes.push(h('text', { x: W / 2, y: 2.6, 'text-anchor': 'middle', 'font-size': 2.2, 'font-family': 'sans-serif', fill: '#222' }, [`Explosionszeichnung – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
+  nodes.push(h('text', { x: W / 2, y: 2.6, 'text-anchor': 'middle', 'font-size': 2.2, 'font-family': 'sans-serif', fill: '#222' }, [`Stückliste (Explosionszeichnung) – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
   const scale = 2;
   parts.forEach((p, i) => {
     const y = 6 + i * rowH;

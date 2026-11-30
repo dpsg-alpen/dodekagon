@@ -16,6 +16,7 @@ function mockActions() {
       zoomPct: rec('zoomPct'), zoomFit: rec('zoomFit'), ansicht: rec('ansicht'), ebene: rec('ebene'),
       messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
       loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
+      stangenlisteCopy: rec('stangenlisteCopy'),
     },
   };
 }
@@ -62,6 +63,13 @@ test('ungueltige Befehle melden Fehler', () => {
   assert.equal(execCommand('zoom abc', actions).ok, false);
   assert.equal(execCommand('', actions), null);
   assert.equal(calls.length, 0);
+});
+
+test('stangenliste kopieren ruft Copy-Action', () => {
+  const { calls, actions } = mockActions();
+  execCommand('stangenliste kopieren', actions);
+  execCommand('stangenliste', actions);
+  assert.deepEqual(calls, [['stangenlisteCopy'], ['stangenliste']]);
 });
 
 test('Aktionen wie neu/speichern/undo werden durchgereicht', () => {

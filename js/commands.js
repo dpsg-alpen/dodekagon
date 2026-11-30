@@ -14,7 +14,7 @@ export const COMMANDS = [
   { name: 'ebene', args: '<planen|verbindungen|dim|labels> an|aus', desc: 'Ebene schalten' },
   { name: 'messen', desc: 'Messmodus: zwei Punkte klicken' },
   { name: 'info', desc: 'Infos zum ausgewählten Element' },
-  { name: 'stangenliste', desc: 'Stangenliste/Stückliste anzeigen' },
+  { name: 'stangenliste', args: '[kopieren]', desc: 'Stückliste anzeigen oder in Zwischenablage kopieren' },
   { name: 'loeschen', aliases: ['delete', 'del'], desc: 'Ausgewähltes löschen' },
   { name: 'duplizieren', aliases: ['dup'], desc: 'Ausgewähltes duplizieren (Strg+D)' },
   { name: 'undo', aliases: ['zurueck'], desc: 'Rückgängig (Strg+Z)' },
@@ -62,7 +62,7 @@ export function execCommand(line, actions) {
     }
     case 'messen': return actions.messen();
     case 'info': return actions.info();
-    case 'stangenliste': return actions.stangenliste();
+    case 'stangenliste': return arg === 'kopieren' ? actions.stangenlisteCopy() : actions.stangenliste();
     case 'loeschen': case 'delete': case 'del': return actions.loeschen();
     case 'duplizieren': case 'dup': return actions.duplizieren();
     case 'undo': case 'zurueck': return actions.undo();

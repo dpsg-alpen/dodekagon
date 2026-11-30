@@ -64,6 +64,23 @@ Die Sidebar zeigt live die **Konstruktions-Stangenliste**: Summe der Eck-, Mitte
 Dachstangen, Grundfläche, Ausdehnung (Bounding Box) und Anzahl der Verbindungen – plus eine
 Jurtenliste (Typ, Stangenanzahl, Seitenlänge, Belegung/Beschriftung).
 
+## CAD-Features
+
+- **Fadenkreuz-Cursor** folgt der Maus im Grundriss; Koordinaten live in der Statusleiste
+- **Gummiband-Mehrfachauswahl:** links auf leere Fläche ziehen → alle Elemente im Rechteck
+  werden ausgewählt (Shift+Klick am Element toggelt Einzelauswahl); Verschieben/Löschen/
+  Duplizieren/Pfeiltasten wirken auf die gesamte Auswahl
+- **Pan:** mittlere Maustaste oder Leertaste + Ziehen
+- **Ortho:** Shift während des Ziehens = nur horizontal/vertikal bewegen
+- **Objektfang (OSNAP):** Jurten-Snap an/aus schaltbar (Ebenen-Panel + Statusleiste);
+  beim Rasten erscheint eine amberne Raute am Rastpunkt (Eckstange/Seitenmitte)
+- **Messen:** 📏 Messen oder Befehl `messen` – zwei Klicks → Abstand in m als Maßlinie
+- **Befehlszeile** unten: „/“ fokussiert, `hilfe` listet Befehle, ↑/↓ blättert in der History;
+  u. a. `ansicht seite|explosion`, `ebene planen aus`, `zoom 150`, `stangenliste kopieren`
+  (Stückliste in die Zwischenablage), `info`, `beispiel dreier`
+- **Explosionszeichnung = grafische Stückliste** der ausgewählten Jurte (Titel „Stückliste
+  (Explosionszeichnung)“); die textliche Stückliste steht in der Sidebar bzw. per Befehl
+
 ## CAD-Ansichten
 
 Über die **Ansicht**-Auswahl oben in der Werkzeugleiste:

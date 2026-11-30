@@ -129,4 +129,25 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   assert.ok(mline.textContent.includes('m'), 'Messwert fehlt');
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.ok(!svg.querySelector('#measure-line'), 'Esc beendet Messmodus nicht');
+
+  jurteButtons[0].click();
+  down(430, 320);
+  up(430, 320);
+  assert.equal(svg.querySelectorAll('#world g.element').length, 2, 'zweite Jurte fuer Gummiband fehlt');
+  jurteButtons[0].click();
+
+  svg.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 450, clientY: 250 }));
+  assert.ok(svg.querySelector('#crosshair'), 'Fadenkreuz fehlt');
+
+  svg.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 250 }));
+  svg.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 500, clientY: 400 }));
+  assert.ok(svg.querySelector('#sel-rect'), 'Gummiband-Rechteck fehlt');
+  svg.dispatchEvent(new window.MouseEvent('pointerup', { bubbles: true, clientX: 500, clientY: 400 }));
+  assert.ok(document.querySelector('#status-sel').textContent.includes('ausgewählt'), 'Mehrfachauswahl meldet nicht in Statusleiste');
+
+  const fang = document.querySelector('#chk-fang');
+  assert.ok(fang.checked, 'Fang-Checkbox fehlt/default aus');
+  fang.checked = false;
+  fang.dispatchEvent(new window.Event('change'));
+  assert.ok(document.querySelector('#status-sel').textContent.includes('Fang: aus'), 'Fang-Status fehlt');
 });
