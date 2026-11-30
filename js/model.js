@@ -27,11 +27,13 @@ export function createPlan(overrides = {}) {
     showGrid: true,
     meta: { title: 'Jurten-Konstruktion', event: '', date: '', author: '' },
     overlays: { legend: true, compass: true, scaleBar: true, title: true },
+    layers: { planes: true, connections: true, dims: true, labels: true },
     elements: [],
   };
   const plan = { ...base, ...overrides };
   plan.meta = { ...base.meta, ...(overrides.meta || {}) };
   plan.overlays = { ...base.overlays, ...(overrides.overlays || {}) };
+  plan.layers = { ...base.layers, ...(overrides.layers || {}) };
   plan.elements = Array.isArray(overrides.elements) ? overrides.elements : [];
   return plan;
 }
@@ -169,6 +171,45 @@ export function nearestJurte(plan, x, y, maxExtra = 4) {
     if (d <= maxExtra && (!best || d < best.d)) best = { jurte: el, d };
   }
   return best ? best.jurte : null;
+}
+
+export const WALL_HEIGHT = 1.8;
+
+const JURTE_HEIGHT = { jurte: 2.8, superjurte: 3.2, gigajurte: 3.6 };
+const JURTE_DIA = { jurte: 6, superjurte: 8, gigajurte: 9 };
+
+export function jurteHeight(type, diameter) {
+  const base = JURTE_DIA[type] || 6;
+  return Math.round((((JURTE_HEIGHT[type] || 2.8) * diameter) / base) * 100) / 100;
+}
+
+export function roofSlopeLength(el) {
+  const r = Math.min(el.w, el.h) / 2;
+  const h = jurteHeight(el.type, Math.min(el.w, el.h));
+  return Math.hypot(r, h - WALL_HEIGHT);
+}
+
+export function explodedParts(plan, el) {
+  const n = jurteCorners(el.type);
+  const d = Math.min(el.w, el.h);
+  const parts = [
+    { kind: 'Mittelstange', count: 1, length: jurteHeight(el.type, d) },
+    { kind: 'Eckstangen', count: n, length: WALL_HEIGHT },
+    { kind: 'Dachlatten', count: n, length: roofSlopeLength(el) },
+  ];
+  for (const p of plan.elements) {
+    if (!isPlaneType(p.type) || p.jurteId !== el.id) continue;
+    const side = jurteSideLength(el.type, el.w, el.h);
+    const depth = Number.isFinite(p.depth) && p.depth > 0 ? p.depth : 1.5;
+    parts.push({
+      kind: p.type === 'doppelplane' ? 'Doppelplane' : 'Seitenplane',
+      count: 1,
+      length: planeSides(p.type) * side,
+      width: depth,
+      area: planeSides(p.type) * side * depth,
+    });
+  }
+  return parts;
 }
 
 export function moveElement(plan, id, x, y) {
@@ -377,6 +418,7 @@ export function deserializePlan(json) {
     showGrid: data.showGrid !== false,
     meta: data.meta,
     overlays: data.overlays,
+    layers: data.layers,
     elements,
   });
 }

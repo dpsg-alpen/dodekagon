@@ -69,6 +69,14 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   assert.ok(document.querySelector('#overview').textContent.includes('Seitenplanen: 1'), 'Plane fehlt in der Stangenliste');
   assert.ok(!document.querySelector('#prop-plane-row').hidden, 'Plane-Props werden nicht angezeigt');
 
+  const chkPlanen = document.querySelector('#chk-layer-planen');
+  chkPlanen.checked = false;
+  chkPlanen.dispatchEvent(new window.Event('change'));
+  assert.equal(svg.querySelectorAll('#world g.element').length, 2, 'Ebene Seitenplanen blendet Plane nicht aus');
+  chkPlanen.checked = true;
+  chkPlanen.dispatchEvent(new window.Event('change'));
+  assert.equal(svg.querySelectorAll('#world g.element').length, 3, 'Ebene Seitenplanen blendet Plane nicht wieder ein');
+
   const el = svg.querySelector('#world g.element');
   el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300 }));
   up(400, 300);
@@ -87,4 +95,17 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   assert.equal(svg.querySelectorAll('#world g.element').length, 2, 'Undo entfernt die Seitenplane nicht');
   window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
   assert.equal(svg.querySelectorAll('#world g.element').length, 1, 'Undo entfernt die zweite Jurte nicht');
+
+  const viewMode = document.querySelector('#view-mode');
+  viewMode.value = 'side';
+  viewMode.dispatchEvent(new window.Event('change'));
+  assert.ok(svg.textContent.includes('Seitenansicht'), 'Seitenansicht rendert nicht');
+  assert.ok(svg.textContent.includes('H 2,80 m'), 'Höhenmaß fehlt in Seitenansicht');
+  viewMode.value = 'exploded';
+  viewMode.dispatchEvent(new window.Event('change'));
+  assert.ok(svg.textContent.includes('Explosionszeichnung'), 'Explosion rendert nicht');
+  assert.ok(svg.textContent.includes('12× Eckstangen'), 'Teileliste fehlt');
+  viewMode.value = 'plan';
+  viewMode.dispatchEvent(new window.Event('change'));
+  assert.ok(svg.querySelector('#world'), 'Grundriss nach Wechsel nicht wieder da');
 });

@@ -38,10 +38,17 @@
     <label>Fläche <input type="number" id="plan-w" min="20" max="4000" step="5" value="120"> × <input type="number" id="plan-h" min="20" max="4000" step="5" value="80"> m</label>
   </div>
   <div class="group">
+    <label>Ansicht:
+      <select id="view-mode" title="Grundriss, Seitenansicht oder Explosionszeichnung der ausgewählten Jurte">
+        <option value="plan">Grundriss</option>
+        <option value="side">Seitenansicht</option>
+        <option value="exploded">Explosionszeichnung</option>
+      </select>
+    </label>
     <button type="button" id="btn-zoom-out" title="Verkleinern">−</button>
     <span id="zoom-label">100 %</span>
     <button type="button" id="btn-zoom-in" title="Vergrößern">+</button>
-    <button type="button" id="btn-zoom-fit" title="Gesamten Plan bzw. Kartenfläche anzeigen">Anpassen</button>
+    <button type="button" id="btn-zoom-fit" title="Gesamten Plan anzeigen">Anpassen</button>
   </div>
 </header>
 <div id="main">
@@ -81,6 +88,13 @@
           <button type="button" id="btn-del">Löschen</button>
         </div>
       </div>
+    </section>
+    <section>
+      <h2>Ebenen</h2>
+      <div class="field"><label><input type="checkbox" id="chk-layer-planen" checked> Seitenplanen</label></div>
+      <div class="field"><label><input type="checkbox" id="chk-layer-verbindungen" checked> Verbindungen</label></div>
+      <div class="field"><label><input type="checkbox" id="chk-layer-bemassung" checked> Bemaßung</label></div>
+      <div class="field"><label><input type="checkbox" id="chk-layer-label" checked> Beschriftungen</label></div>
     </section>
     <section>
       <h2>Stangenliste & Übersicht</h2>

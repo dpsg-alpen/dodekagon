@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { printView } from '../js/render.js';
-import { createPlan } from '../js/model.js';
+import { printView, sideViewSpec, explodedSpec, dimsSpec } from '../js/render.js';
+import { createPlan, addElement, addPlane, explodedParts, jurteHeight, roofSlopeLength, WALL_HEIGHT } from '../js/model.js';
 
 test('printView: A4 quer bei breiten Plaenen, Plan seitenfuellend zentriert', () => {
   const plan = createPlan({ width: 200, height: 140 });
@@ -19,4 +19,65 @@ test('printView: A4 hoch bei schmalen Plaenen', () => {
   const plan = createPlan({ width: 100, height: 140 });
   const { W, H } = printView(plan, 14);
   assert.ok(W < H, '100x140 soll hoch sein');
+});
+
+test('jurteHeight/roofSlope: Masse plausibel', () => {
+  assert.equal(jurteHeight('jurte', 6), 2.8);
+  assert.equal(jurteHeight('superjurte', 8), 3.2);
+  assert.equal(jurteHeight('gigajurte', 9), 3.6);
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const slope = roofSlopeLength(j);
+  assert.ok(slope > 3 && slope < 4, `Dachlatte ${slope.toFixed(2)} m`);
+  assert.equal(WALL_HEIGHT, 1.8);
+});
+
+test('explodedParts: Mittelstange + n Eckstangen + n Dachlatten + Planen', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'superjurte', { x: 50, y: 50 });
+  addPlane(p, 'doppelplane', j, 56, 50);
+  const parts = explodedParts(p, j);
+  assert.deepEqual(parts.map((x) => x.kind), ['Mittelstange', 'Eckstangen', 'Dachlatten', 'Doppelplane']);
+  assert.equal(parts[0].count, 1);
+  assert.equal(parts[1].count, 16);
+  assert.equal(parts[2].count, 16);
+  assert.ok(parts[3].area > 0);
+});
+
+test('sideViewSpec: enthaelt Dach, Mittelstange, Bemaßung', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const s = sideViewSpec(j, []);
+  const texts = s.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts.some((t) => t.includes('Seitenansicht')), 'Titel fehlt');
+  assert.ok(texts.some((t) => t.includes('Ø 6,0 m')), 'Breitenmaß fehlt');
+  assert.ok(texts.some((t) => t.includes('H 2,80 m')), 'Höhenmaß fehlt');
+  assert.ok(s.nodes.some((n) => n.tag === 'line'), 'Stangen fehlen');
+  const withPlane = sideViewSpec(j, [addPlane(p, 'seitenplane', j, 56, 50)]);
+  assert.ok(withPlane.nodes.some((n) => n.tag === 'polygon'), 'Seitenplane fehlt in Seitenansicht');
+});
+
+test('explodedSpec: eine Zeile pro Teil mit Maßangabe', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const s = explodedSpec(j, p);
+  const texts = s.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts.some((t) => t.includes('Explosionszeichnung')));
+  assert.ok(texts.some((t) => t.includes('1× Mittelstange – 2,80 m')));
+  assert.ok(texts.some((t) => t.includes('12× Eckstangen – 1,80 m')));
+  assert.ok(texts.some((t) => t.includes('12× Dachlatten')));
+});
+
+test('dimsSpec: Ø und Seitenlänge als Bemaßung', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const j = addElement(p, 'gigajurte', { x: 50, y: 50 });
+  const nodes = dimsSpec(j, 14);
+  const texts = nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts.some((t) => t.includes('Ø 9,0 m')));
+  assert.ok(texts.some((t) => t.includes('Seite 1,56 m')));
+});
+
+test('createPlan: Ebenen-Defaults', () => {
+  const p = createPlan();
+  assert.deepEqual(p.layers, { planes: true, connections: true, dims: true, labels: true });
 });

@@ -45,6 +45,27 @@ Die Sidebar zeigt live die **Konstruktions-Stangenliste**: Summe der Eck-, Mitte
 Dachstangen, Grundfläche, Ausdehnung (Bounding Box) und Anzahl der Verbindungen – plus eine
 Jurtenliste (Typ, Stangenanzahl, Seitenlänge, Belegung/Beschriftung).
 
+## CAD-Ansichten
+
+Über die **Ansicht**-Auswahl oben in der Werkzeugleiste:
+
+- **Grundriss** – Draufsicht der Konstruktion (Snap, Planen, Verbindungen)
+- **Seitenansicht** – Aufriss der ausgewählten Jurte (bzw. der ersten): Eckstangen/Wände,
+  Dachlatten, Mittelstange (gestrichelt), angebundene Seitenplane – mit Bemaßung
+  (Ø Breite, H Mittelstangenhöhe)
+- **Explosionszeichnung** – Teileliste der ausgewählten Jurte als Zeichnung:
+  1× Mittelstange, n× Eckstangen, n× Dachlatten (jeweils mit Länge in m) + angebundene
+  Seitenplanen (Fläche in m²)
+
+Dazu **CAD-typisch**:
+- **Bemaßung** im Grundriss: Ist eine Jurte ausgewählt, erscheinen Maßlinien für
+  Durchmesser (Ø) und Seitenlänge
+- **Ebenen** (Sidebar): Seitenplanen, Verbindungen, Bemaßung, Beschriftungen einzeln
+  ein-/ausblenden – wie Layer in CAD; Ebenen sind reine Ansichtseinstellungen und landen
+  nicht im Undo-Verlauf
+- Maße: Jurte 6 m → Mittelstange 2,80 m, Superjurte 8 m → 3,20 m, Gigajurte 9 m → 3,60 m;
+  Wandhöhe (Eckstangen) 1,80 m; Seitenlänge aller Typen ≈ 1,55 m
+
 ## Bedienung
 
 - **Jurte platzieren:** In der Palette auf „Jurte (6 m)“ etc. klicken (oder Drag & Drop auf die

@@ -1,5 +1,6 @@
 import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
 import { isPlaneType } from './model.js';
+import { fmt } from './spec.js';
 import * as M from './model.js';
 import * as R from './render.js';
 
@@ -11,6 +12,7 @@ const PLANS_KEY = 'dodekagon:plans';
 
 let plan = M.createPlan();
 let view = { scale: 14, zoom: 1, tx: 60, ty: 60, textPx: 14 };
+let viewMode = 'plan';
 let selectionId = null;
 let placeType = null;
 const history = new M.History();
@@ -96,13 +98,20 @@ function placeElementAt(type, wpt) {
 }
 
 function renderAll() {
-  R.renderApp(svg, plan, view);
-  drawHandles();
+  if (viewMode === 'plan') {
+    R.renderApp(svg, plan, view, { layers: plan.layers, selectionId });
+    drawHandles();
+    $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
+  } else {
+    const sel = selectionId ? M.getElement(plan, selectionId) : null;
+    const jurte = sel && isJurteType(sel.type) ? sel : plan.elements.find((e) => isJurteType(e.type));
+    R.renderSpecial(svg, viewMode, jurte, plan, svg.clientWidth || 900, svg.clientHeight || 600);
+    $('#zoom-label').textContent = viewMode === 'side' ? 'Seitenansicht' : 'Explosion';
+  }
   updateProps();
   renderOverview();
   renderList();
   updateStatus();
-  $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
 }
 
 function renderOverview() {
@@ -120,18 +129,18 @@ function renderOverview() {
     div.appendChild(row);
     const row2 = document.createElement('div');
     row2.className = 'overview-row';
-    row2.textContent = `Grundfläche: ${stats.flaeche.toFixed(1)} m² · ${stats.connections} Verbindung(en)`;
+    row2.textContent = `Grundfläche: ${fmt(stats.flaeche, 1)} m² · ${stats.connections} Verbindung(en)`;
     div.appendChild(row2);
     if (stats.planes) {
       const rowP = document.createElement('div');
       rowP.className = 'overview-row jurte';
-      rowP.textContent = `Seitenplanen: ${stats.planes} (davon ${stats.doppelplanen} Doppel) · ${stats.planeArea.toFixed(1)} m² Plane`;
+      rowP.textContent = `Seitenplanen: ${stats.planes} (davon ${stats.doppelplanen} Doppel) · ${fmt(stats.planeArea, 1)} m² Plane`;
       div.appendChild(rowP);
     }
     if (stats.bbox) {
       const row3 = document.createElement('div');
       row3.className = 'overview-row';
-      row3.textContent = `Ausdehnung: ${stats.bbox.w.toFixed(1)} × ${stats.bbox.h.toFixed(1)} m`;
+      row3.textContent = `Ausdehnung: ${fmt(stats.bbox.w, 1)} × ${fmt(stats.bbox.h, 1)} m`;
       div.appendChild(row3);
     }
   }
@@ -146,7 +155,7 @@ function renderOverview() {
       row.className = 'overview-row jurte';
       const n = jurteCorners(j.type);
       const side = jurteSideLength(j.type, j.w, j.h);
-      row.textContent = `${SYMBOLS[j.type].label} – ${n} Stangen · Seite ≈ ${side.toFixed(2)} m${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
+      row.textContent = `${SYMBOLS[j.type].label} – ${n} Stangen · Seite ≈ ${fmt(side, 2)} m${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
       div.appendChild(row);
     }
   }
@@ -287,7 +296,7 @@ function updateProps() {
   if (isJ) {
     const n = jurteCorners(el.type);
     const side = jurteSideLength(el.type, el.w, el.h);
-    $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${side.toFixed(2)} m`;
+    $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${fmt(side, 2)} m`;
   }
   const isP = isPlaneType(el.type);
   $('#prop-plane-row').hidden = !isP;
@@ -345,10 +354,16 @@ function syncToolbar() {
   $('#chk-compass').checked = plan.overlays.compass !== false;
   $('#chk-scalebar').checked = plan.overlays.scaleBar !== false;
   $('#chk-title').checked = plan.overlays.title !== false;
+  $('#chk-layer-planen').checked = plan.layers.planes !== false;
+  $('#chk-layer-verbindungen').checked = plan.layers.connections !== false;
+  $('#chk-layer-bemassung').checked = plan.layers.dims !== false;
+  $('#chk-layer-label').checked = plan.layers.labels !== false;
+  $('#view-mode').value = viewMode;
   document.title = `${plan.name} – Dodekagon`;
 }
 
 function fitView() {
+  if (viewMode !== 'plan') return;
   const W = svg.clientWidth || 900;
   const H = svg.clientHeight || 600;
   const m = 40;
@@ -360,6 +375,7 @@ function fitView() {
 }
 
 function zoomAt(cx, cy, factor) {
+  if (viewMode !== 'plan') return;
   const z1 = M.clamp(view.zoom * factor, 0.15, 6);
   const k0 = view.scale * view.zoom;
   const k1 = view.scale * z1;
@@ -440,6 +456,7 @@ svg.addEventListener('pointerup', () => {
 });
 
 svg.addEventListener('wheel', (e) => {
+  if (viewMode !== 'plan') return;
   e.preventDefault();
   const r = svg.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
@@ -527,7 +544,7 @@ window.addEventListener('resize', () => renderAll());
 
 function renderPrint() {
   const { W, H, view: pv } = R.printView(plan, view.scale);
-  R.renderInto(svg, plan, pv, W, H);
+  R.renderInto(svg, plan, pv, W, H, { layers: plan.layers, selectionId });
 }
 
 window.addEventListener('beforeprint', renderPrint);
@@ -624,6 +641,23 @@ function bindToolbar() {
   $('#chk-compass').addEventListener('change', (e) => mutate(() => { plan.overlays.compass = e.target.checked; }));
   $('#chk-scalebar').addEventListener('change', (e) => mutate(() => { plan.overlays.scaleBar = e.target.checked; }));
   $('#chk-title').addEventListener('change', (e) => mutate(() => { plan.overlays.title = e.target.checked; }));
+  $('#view-mode').addEventListener('change', (e) => {
+    viewMode = e.target.value;
+    renderAll();
+    const sel = selectionId ? M.getElement(plan, selectionId) : null;
+    if (viewMode !== 'plan' && !(sel && isJurteType(sel.type)) && !plan.elements.some((x) => isJurteType(x.type))) {
+      toast('Seitenansicht/Explosion brauchen eine Jurte – zuerst platzieren oder auswählen');
+    }
+  });
+  const layerHandler = (key) => (e) => {
+    plan.layers[key] = e.target.checked;
+    renderAll();
+    autosave();
+  };
+  $('#chk-layer-planen').addEventListener('change', layerHandler('planes'));
+  $('#chk-layer-verbindungen').addEventListener('change', layerHandler('connections'));
+  $('#chk-layer-bemassung').addEventListener('change', layerHandler('dims'));
+  $('#chk-layer-label').addEventListener('change', layerHandler('labels'));
   $('#grid-size').addEventListener('change', (e) => {
     const v = parseFloat(e.target.value);
     if (Number.isFinite(v) && v > 0) mutate(() => { plan.gridSize = M.clamp(v, 0.5, 50); });
