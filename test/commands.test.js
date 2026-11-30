@@ -16,6 +16,7 @@ function mockActions() {
       zoomPct: rec('zoomPct'), zoomFit: rec('zoomFit'), ansicht: rec('ansicht'), ebene: rec('ebene'),
       messen: rec('messen'), info: rec('info'), stangenliste: rec('stangenliste'),
       loeschen: rec('loeschen'), duplizieren: rec('duplizieren'), undo: rec('undo'), redo: rec('redo'),
+      kopieren: rec('kopieren'), einfuegen: rec('einfuegen'), alle: rec('alle'),
       stangenlisteCopy: rec('stangenlisteCopy'),
       wiki: rec('wiki'),
     },
@@ -99,4 +100,14 @@ test('Aktionen wie neu/speichern/undo werden durchgereicht', () => {
   execCommand('drucken', actions);
   assert.deepEqual(calls.map((c) => c[0]), ['beispiel', 'neu', 'speichern', 'undo', 'messen', 'stangenliste', 'info', 'drucken']);
   assert.equal(calls[0][1], 'dreier');
+});
+
+test('kopieren/einfuegen/alle werden durchgereicht', () => {
+  const { calls, actions } = mockActions();
+  execCommand('kopieren', actions);
+  execCommand('copy', actions);
+  execCommand('einfuegen', actions);
+  execCommand('paste', actions);
+  execCommand('alle', actions);
+  assert.deepEqual(calls, [['kopieren'], ['kopieren'], ['einfuegen'], ['einfuegen'], ['alle']]);
 });

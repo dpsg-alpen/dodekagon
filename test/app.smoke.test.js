@@ -171,4 +171,75 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   const grundrissBtn = [...ansichtMenu.querySelectorAll('button')].find((b) => b.dataset.cmd === 'ansicht grundriss');
   grundrissBtn.click();
   assert.ok(svg.querySelector('#world'), 'Menü ansicht grundriss stellt nicht zurück');
+
+  // UX: Ziffern-Shortcut + Ghost-Vorschau im Platziermodus
+  const key = (k, opts = {}) => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true, ...opts }));
+  key('2'); // SYMBOLS-Reihenfolge: 1=Kohte, 2=Jurte
+  assert.equal(document.querySelectorAll('.sym.active').length, 1, 'Zifferntaste aktiviert kein Palette-Werkzeug');
+  svg.dispatchEvent(new window.MouseEvent('pointermove', { bubbles: true, clientX: 460, clientY: 260 }));
+  assert.ok(svg.querySelector('#ghost'), 'Ghost-Vorschau fehlt im Platziermodus');
+  key('Escape');
+  assert.ok(!svg.querySelector('#ghost'), 'Ghost bleibt nach Esc sichtbar');
+
+  // UX: Strg+A / Strg+C / Strg+V
+  const countBefore = svg.querySelectorAll('#world g.element').length;
+  key('a', { ctrlKey: true });
+  assert.ok(document.querySelector('#status-sel').textContent.includes('ausgewählt'), 'Strg+A wählt nicht alles aus');
+  key('c', { ctrlKey: true });
+  key('v', { ctrlKey: true });
+  assert.equal(svg.querySelectorAll('#world g.element').length, countBefore * 2, 'Strg+V fügt die kopierte Auswahl nicht ein');
+  assert.ok(!document.querySelector('#btn-undo').disabled, 'Undo-Button nach Änderungen nicht aktiv');
+
+  // UX: Zoom-Label klick = 100 %
+  document.querySelector('#btn-zoom-in').click();
+  document.querySelector('#zoom-label').click();
+  assert.equal(document.querySelector('#zoom-label').textContent.trim(), '100 %', 'Zoom-Label stellt nicht auf 100 %');
+
+  // UX: Messergebnis dauerhaft in der Statusleiste
+  document.querySelector('#btn-measure').click();
+  down(300, 300);
+  up(300, 300);
+  down(360, 340);
+  up(360, 340);
+  const mStatus = document.querySelector('#status-measure').textContent;
+  assert.ok(mStatus.includes('△') && mStatus.includes('Δx'), `Messwert fehlt in Statusleiste: „${mStatus}“`);
+  key('Escape');
+  assert.equal(document.querySelector('#status-measure').textContent, '', 'Messwert bleibt nach Esc in der Statusleiste');
+
+  // UX: Jurte-Eigenschaften zeigen Ø statt Breite/Höhe
+  const elNode = svg.querySelector('#world g.element');
+  elNode.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300 }));
+  up(400, 300);
+  assert.equal(document.querySelector('#prop-w-label').textContent, 'Ø (m)', 'Jurte zeigt nicht Ø (m) an');
+  assert.ok(document.querySelector('#prop-h-row').hidden, 'Höhen-Feld bei Jurte nicht versteckt');
+
+  // UX: Kontextmenü (Rechtsklick) auf Fläche und auf Element
+  svg.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, clientX: 200, clientY: 200 }));
+  const ctx = document.querySelector('#ctxmenu');
+  assert.ok(ctx && !ctx.hidden, 'Kontextmenü öffnet nicht');
+  const allBtn = [...ctx.querySelectorAll('button')].find((b) => b.textContent.includes('Alles auswählen'));
+  assert.ok(allBtn, '„Alles auswählen“ fehlt im Kontextmenü');
+  allBtn.click();
+  assert.ok(ctx.hidden, 'Kontextmenü schließt nicht nach Klick');
+  assert.ok(document.querySelector('#status-sel').textContent.includes('ausgewählt'), 'Kontextmenü: Alles auswählen schlägt fehl');
+
+  const countBeforeCtx = svg.querySelectorAll('#world g.element').length;
+  key('Escape'); // Auswahl zurücksetzen, damit das Element-Kontextmenü nur 1 Element kopiert
+  const elNode2 = svg.querySelector('#world g.element');
+  elNode2.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 300 }));
+  assert.ok(!ctx.hidden && ctx.textContent.includes('Kopieren'), 'Element-Kontextmenü fehlt');
+  const kopBtn = [...ctx.querySelectorAll('button')].find((b) => b.textContent.includes('Kopieren'));
+  kopBtn.click();
+  key('v', { ctrlKey: true });
+  assert.equal(svg.querySelectorAll('#world g.element').length, countBeforeCtx + 1, 'Kopieren+Einfügen über Kontextmenü schlägt fehl');
+
+  // UX: Doppelklick in der Elementliste zentriert und wählt aus
+  const row = document.querySelector('#element-list .list-row');
+  assert.ok(row, 'Elementliste ist leer');
+  row.dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
+  assert.ok(document.querySelector('#status-sel').textContent.trim().length > 0, 'Doppelklick in Elementliste wählt nicht aus');
+
+  // UX: Redo-Button nach Undo aktiv
+  key('z', { ctrlKey: true });
+  assert.ok(!document.querySelector('#btn-redo').disabled, 'Redo-Button nach Undo nicht aktiv');
 });

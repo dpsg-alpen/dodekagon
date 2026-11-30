@@ -29,6 +29,7 @@ let mouseScreen = null;
 const history = new M.History();
 let drag = null;
 let dragSnapshot = null;
+let clipboard = [];
 
 function toast(msg) {
   const t = $('#toast');
@@ -60,10 +61,91 @@ function loadPlan(p) {
   selectedIds = [];
   placeType = null;
   history.clear();
-  history.push(M.serializePlan(plan));
   renderAll();
   syncToolbar();
   autosave();
+}
+
+function newPlan() {
+  if (!confirm('Neue Konstruktion erstellen? Ungespeicherte Änderungen gehen verloren.')) {
+    return { ok: false, message: 'Abgebrochen – Konstruktion bleibt erhalten' };
+  }
+  loadPlan(M.createPlan());
+  fitView();
+  return { ok: true, message: 'Neue Jurten-Konstruktion erstellt' };
+}
+
+function selectedElements() {
+  return selectedIds.map((id) => M.getElement(plan, id)).filter(Boolean);
+}
+
+function copySelection() {
+  const els = selectedElements();
+  if (!els.length) return { ok: false, message: 'Nichts ausgewählt – erst Element(e) anklicken' };
+  clipboard = els.map((el) => JSON.parse(JSON.stringify(el)));
+  return { ok: true, message: `${els.length} Element(e) kopiert – Strg+V fügt ein` };
+}
+
+function pasteSelection() {
+  if (!clipboard.length) return { ok: false, message: 'Zwischenablage leer – erst kopieren (Strg+C)' };
+  mutate(() => {
+    const map = {};
+    const pasted = [];
+    for (const c of clipboard) {
+      if (!SYMBOLS[c.type]) continue;
+      const el = { ...c, id: M.uid() };
+      plan.elements.push(el);
+      map[c.id] = el.id;
+      pasted.push(el);
+    }
+    for (const el of pasted) {
+      if (M.isPlaneType(el.type)) el.jurteId = map[el.jurteId] || null;
+      M.moveElement(plan, el.id, el.x + plan.gridSize, el.y + plan.gridSize);
+    }
+    selectedIds = pasted.map((e) => e.id);
+    selectionId = pasted.length ? pasted[pasted.length - 1].id : null;
+  });
+  return { ok: true, message: `${clipboard.length} Element(e) eingefügt` };
+}
+
+function selectAll() {
+  selectedIds = plan.elements.map((e) => e.id);
+  selectionId = selectedIds[selectedIds.length - 1] || null;
+  renderAll();
+  return { ok: true, message: selectedIds.length ? `${selectedIds.length} Elemente ausgewählt` : 'Keine Elemente im Plan' };
+}
+
+function deleteSelected() {
+  if (!selectedIds.length) return { ok: false, message: 'Kein Element ausgewählt' };
+  mutate(() => {
+    for (const id of [...selectedIds]) M.removeElement(plan, id);
+    selectedIds = [];
+    selectionId = null;
+  });
+  return { ok: true, message: 'Element(e) gelöscht' };
+}
+
+function duplicateSelected() {
+  if (!selectedIds.length) return { ok: false, message: 'Kein Element ausgewählt' };
+  mutate(() => {
+    selectedIds = selectedIds.map((id) => {
+      const c = M.duplicateElement(plan, id);
+      return c ? c.id : id;
+    });
+    selectionId = selectedIds[selectedIds.length - 1] || null;
+  });
+  return { ok: true, message: 'Auswahl dupliziert' };
+}
+
+function centerOnElement(el) {
+  if (viewMode !== 'plan' || !el) return;
+  const W = svg.clientWidth || 900;
+  const H = svg.clientHeight || 600;
+  const k = view.scale * view.zoom;
+  view.tx = W / 2 - el.x * k;
+  view.ty = H / 2 - el.y * k;
+  renderAll();
+  toast(`Zentriert auf ${el.label || SYMBOLS[el.type]?.label || el.type}`);
 }
 
 function undo() {
@@ -118,10 +200,13 @@ function renderAll() {
   if (viewMode === 'plan') {
     R.renderApp(svg, plan, view, { layers: plan.layers, selectionId });
     drawHandles();
+    drawMultiOutlines();
     drawSnapMarker();
     drawMeasure();
     drawSelRect();
     drawCrosshair();
+    drawGhost();
+    syncHistoryButtons();
     renderRulers();
     $('#zoom-label').textContent = `${Math.round(view.zoom * 100)} %`;
   } else {
@@ -354,6 +439,85 @@ function drawSelRect() {
   svg.appendChild(g);
 }
 
+function drawMultiOutlines() {
+  const old = svg.querySelector('#multi-sel');
+  if (old) old.remove();
+  if (viewMode !== 'plan') return;
+  const ids = selectedIds.filter((id) => id !== selectionId);
+  if (!ids.length) return;
+  const k = view.scale * view.zoom;
+  const g = R.hSvg(R.h('g', { id: 'multi-sel', 'pointer-events': 'none' }));
+  for (const id of ids) {
+    const el = M.getElement(plan, id);
+    if (!el) continue;
+    const rad = ((el.rotation || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const pts = [
+      [-el.w / 2, -el.h / 2],
+      [el.w / 2, -el.h / 2],
+      [el.w / 2, el.h / 2],
+      [-el.w / 2, el.h / 2],
+    ].map(([lx, ly]) => {
+      const sx = view.tx + el.x * k + (lx * cos - ly * sin) * k;
+      const sy = view.ty + el.y * k + (lx * sin + ly * cos) * k;
+      return `${sx},${sy}`;
+    });
+    g.appendChild(R.hSvg(R.h('polygon', { class: 'multi-outline', points: pts.join(' ') })));
+  }
+  svg.appendChild(g);
+}
+
+function drawGhost() {
+  for (const old of svg.querySelectorAll('#ghost, #ghost-marker')) old.remove();
+  if (!placeType || viewMode !== 'plan' || !mouseScreen || !SYMBOLS[placeType]) return;
+  const sym = SYMBOLS[placeType];
+  const k = view.scale * view.zoom;
+  const wpt = { x: (mouseScreen.x - view.tx) / k, y: (mouseScreen.y - view.ty) / k };
+  let x = M.snap(wpt.x, plan.gridSize);
+  let y = M.snap(wpt.y, plan.gridSize);
+  let rot = 0;
+  let marker = null;
+  if (isPlaneType(placeType)) {
+    const j = M.nearestJurte(plan, wpt.x, wpt.y);
+    if (!j) return;
+    x = j.x;
+    y = j.y;
+    rot = j.rotation || 0;
+  } else if (fangOn && isJurteType(placeType)) {
+    const fake = { id: null, type: placeType, w: sym.defaultSize.w, h: sym.defaultSize.h };
+    const js = M.jurteSnap(plan, fake, x, y);
+    if (js) {
+      x = js.x;
+      y = js.y;
+      rot = js.rotation;
+      marker = js.marker;
+    }
+  }
+  const g = R.hSvg(R.h('g', {
+    id: 'ghost',
+    opacity: 0.45,
+    transform: `translate(${view.tx + x * k} ${view.ty + y * k}) rotate(${rot}) scale(${k})`,
+  }));
+  for (const n of sym.draw(R.h, { w: sym.defaultSize.w, h: sym.defaultSize.h, color: sym.color, label: '' })) g.appendChild(R.hSvg(n));
+  svg.appendChild(g);
+  if (marker) {
+    const mx = view.tx + marker.x * k;
+    const my = view.ty + marker.y * k;
+    const s = 9;
+    const mg = R.hSvg(R.h('g', { id: 'ghost-marker', 'pointer-events': 'none' }));
+    mg.appendChild(R.hSvg(R.h('polygon', { points: `${mx},${my - s} ${mx + s},${my} ${mx},${my + s} ${mx - s},${my}`, fill: '#f59e0b', stroke: '#b45309', 'stroke-width': 1.5 })));
+    svg.appendChild(mg);
+  }
+}
+
+function syncHistoryButtons() {
+  const bu = $('#btn-undo');
+  const br = $('#btn-redo');
+  if (bu) bu.disabled = !history.canUndo();
+  if (br) br.disabled = !history.canRedo();
+}
+
 function toggleMeasure(on) {
   measureMode = on === undefined ? !measureMode : on;
   if (!measureMode) {
@@ -401,8 +565,16 @@ function buildPalette() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sym' + (placeType === type ? ' active' : '');
-      b.title = sym.jurteCorners ? `${sym.label} – ${sym.jurteCorners} Eckstangen, rastet an anderen Jurten an Seiten-/Eckstangen ein (Jurtenburg)` : sym.label;
+      const num = Object.keys(SYMBOLS).indexOf(type) + 1;
+      const base = sym.jurteCorners ? `${sym.label} – ${sym.jurteCorners} Eckstangen, rastet an anderen Jurten an Seiten-/Eckstangen ein (Jurtenburg)` : sym.label;
+      b.title = num <= 9 ? `${base} (Taste ${num})` : base;
       b.draggable = true;
+      if (num <= 9) {
+        const kbd = document.createElement('span');
+        kbd.className = 'kbd';
+        kbd.textContent = String(num);
+        b.appendChild(kbd);
+      }
       b.appendChild(symbolIcon(type, 40, 30));
       const span = document.createElement('span');
       span.textContent = sym.label;
@@ -433,6 +605,7 @@ function syncPlaceCursor() {
     const btns = document.querySelectorAll('.sym');
     if (btns[idx]) btns[idx].classList.add('active');
   }
+  drawGhost();
 }
 
 function setIfNotActive(sel, v) {
@@ -451,6 +624,8 @@ function updateProps() {
   setIfNotActive('#prop-h', el.h);
   setIfNotActive('#prop-rot', el.rotation || 0);
   const isJ = isJurteType(el.type);
+  $('#prop-w-label').textContent = isJ ? 'Ø (m)' : 'Breite (m)';
+  $('#prop-h-row').hidden = isJ;
   $('#prop-jurte-row').hidden = !isJ;
   $('#prop-super-row').hidden = !isJ;
   if (isJ) {
@@ -484,9 +659,16 @@ function renderList() {
     const span = document.createElement('span');
     span.textContent = el.label || SYMBOLS[el.type]?.label || el.type;
     b.appendChild(span);
+    b.title = 'Klick: auswählen · Doppelklick: in der Ansicht zentrieren';
     b.addEventListener('click', () => {
       selectionId = el.id;
+      if (!selectedIds.includes(el.id)) selectedIds = [el.id];
       renderAll();
+    });
+    b.addEventListener('dblclick', () => {
+      selectionId = el.id;
+      if (!selectedIds.includes(el.id)) selectedIds = [el.id];
+      centerOnElement(el);
     });
     li.appendChild(b);
     ul.appendChild(li);
@@ -503,6 +685,20 @@ function updateStatus(pos) {
     selEl.textContent = `${selectedIds.length} ausgewählt · ${fang}`;
   } else {
     selEl.textContent = el ? `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` – ${el.label}` : ''} (${el.w} × ${el.h} m) · ${fang}` : `${plan.elements.length} Elemente · ${fang}`;
+  }
+  const mEl = $('#status-measure');
+  if (mEl) {
+    mEl.textContent = measureLine
+      ? `△ ${fmt(measureLine.dist, 2)} m (Δx ${fmt(Math.abs(measureLine.b.x - measureLine.a.x), 2)} · Δy ${fmt(Math.abs(measureLine.b.y - measureLine.a.y), 2)})`
+      : '';
+  }
+  const hint = $('#status-hint');
+  if (hint) {
+    hint.textContent = placeType
+      ? `Platzieren: ${SYMBOLS[placeType].label} – Klick = platzieren · Esc = beenden`
+      : measureMode
+        ? 'Messen: zwei Punkte klicken · Esc = beenden'
+        : 'Pfeile = verschieben (Umschalt: 1 m) · Strg+A/C/V · 1–9 Werkzeug · „/“ = Befehl · Esc = Abbruch';
   }
 }
 
@@ -633,6 +829,7 @@ svg.addEventListener('pointermove', (e) => {
   if (!drag) {
     updateStatus(toWorld(e));
     drawCrosshair();
+    drawGhost();
     return;
   }
   if (drag.mode === 'pan') {
@@ -723,6 +920,7 @@ svg.addEventListener('pointerup', () => {
 svg.addEventListener('pointerleave', () => {
   mouseScreen = null;
   drawCrosshair();
+  drawGhost();
 });
 
 svg.addEventListener('wheel', (e) => {
@@ -758,11 +956,104 @@ svg.addEventListener('drop', (e) => {
   }
 });
 
+function hideCtxMenu() {
+  const m = $('#ctxmenu');
+  if (m) m.hidden = true;
+}
+
+function showCtxMenu(x, y, items) {
+  const m = $('#ctxmenu');
+  m.innerHTML = '';
+  for (const it of items) {
+    if (it === 'sep') {
+      const d = document.createElement('div');
+      d.className = 'ctx-sep';
+      m.appendChild(d);
+      continue;
+    }
+    if (it.head) {
+      const hd = document.createElement('div');
+      hd.className = 'ctx-head';
+      hd.textContent = it.head;
+      m.appendChild(hd);
+      continue;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = it.label;
+    b.disabled = !!it.disabled;
+    b.addEventListener('click', () => {
+      hideCtxMenu();
+      const r = it.action();
+      if (r && r.message) toast(r.message);
+    });
+    m.appendChild(b);
+  }
+  m.hidden = false;
+  const r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 8))}px`;
+  m.style.top = `${Math.max(4, Math.min(y, window.innerHeight - r.height - 8))}px`;
+}
+
 svg.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  placeType = null;
-  syncPlaceCursor();
+  hideCtxMenu();
+  if (viewMode !== 'plan') return;
+  const elNode = e.target.closest ? e.target.closest('g.element') : null;
+  const id = elNode ? elNode.getAttribute('data-el-id') : null;
+  const items = [];
+  if (id && M.getElement(plan, id)) {
+    if (!selectedIds.includes(id)) {
+      selectedIds = [id];
+      selectionId = id;
+      renderAll();
+    }
+    const el = M.getElement(plan, id);
+    items.push({ head: `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` „${el.label}“` : ''}` });
+    items.push({ label: 'Duplizieren (Strg+D)', action: duplicateSelected });
+    items.push({ label: 'Kopieren (Strg+C)', action: copySelection });
+    items.push({ label: 'Einfügen (Strg+V)', disabled: !clipboard.length, action: pasteSelection });
+    items.push('sep');
+    items.push({
+      label: 'Drehen (1 Rastschritt)',
+      action: () => {
+        mutate(() => {
+          for (const sid of selectedIds) {
+            const el2 = M.getElement(plan, sid);
+            if (el2) M.rotateElement(plan, sid, (el2.rotation || 0) + 15);
+          }
+        });
+        return { ok: true, message: 'Gedreht' };
+      },
+    });
+    items.push({ label: 'Löschen (Entf)', action: deleteSelected });
+    items.push({ label: 'Info', action: () => commandActions().info() });
+  } else {
+    items.push({ label: 'Alles auswählen (Strg+A)', action: selectAll });
+    items.push({ label: 'Einfügen (Strg+V)', disabled: !clipboard.length, action: pasteSelection });
+    items.push('sep');
+    items.push({ label: measureMode ? 'Messmodus beenden (Esc)' : 'Messen', action: () => toggleMeasure() });
+    items.push({ label: 'Ansicht anpassen', action: () => { fitView(); return { ok: true, message: 'Ansicht angepasst' }; } });
+    if (placeType) {
+      items.push('sep');
+      items.push({
+        label: `Platziermodus beenden (${SYMBOLS[placeType].label})`,
+        action: () => {
+          placeType = null;
+          syncPlaceCursor();
+          renderAll();
+          return { ok: true, message: 'Platziermodus beendet' };
+        },
+      });
+    }
+  }
+  showCtxMenu(e.clientX, e.clientY, items);
 });
+
+window.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest || !e.target.closest('#ctxmenu')) hideCtxMenu();
+}, true);
+window.addEventListener('resize', () => hideCtxMenu());
 
 window.addEventListener('keydown', (e) => {
   if (e.key === '/' && !(e.target && e.target.tagName === 'INPUT')) {
@@ -786,11 +1077,29 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (selectedIds.length) {
       e.preventDefault();
-      mutate(() => {
-        for (const id of [...selectedIds]) M.removeElement(plan, id);
-        selectedIds = [];
-        selectionId = null;
-      });
+      const r = deleteSelected();
+      if (r) toast(r.message);
+    }
+  } else if (ctrl && key === 'a') {
+    e.preventDefault();
+    const r = selectAll();
+    if (r) toast(r.message);
+  } else if (ctrl && key === 'c') {
+    e.preventDefault();
+    const r = copySelection();
+    if (r) toast(r.message);
+  } else if (ctrl && key === 'v') {
+    e.preventDefault();
+    const r = pasteSelection();
+    if (r) toast(r.message);
+  } else if (/^[1-9]$/.test(key) && !ctrl) {
+    const types = Object.keys(SYMBOLS);
+    const t = types[Number(key) - 1];
+    if (t) {
+      placeType = placeType === t ? null : t;
+      syncPlaceCursor();
+      toast(placeType ? `Platzieren: ${SYMBOLS[t].label} – Klick auf die Fläche, Esc beendet` : 'Platziermodus beendet');
+      renderAll();
     }
   } else if (ctrl && key === 'z' && !e.shiftKey) {
     e.preventDefault();
@@ -800,19 +1109,13 @@ window.addEventListener('keydown', (e) => {
     redo();
   } else if (ctrl && key === 'd') {
     e.preventDefault();
-    if (selectedIds.length) {
-      mutate(() => {
-        selectedIds = selectedIds.map((id) => {
-          const c = M.duplicateElement(plan, id);
-          return c ? c.id : id;
-        });
-        selectionId = selectedIds[selectedIds.length - 1] || null;
-      });
-    }
+    const r = duplicateSelected();
+    if (r) toast(r.message);
   } else if (ctrl && key === 's') {
     e.preventDefault();
     saveJson();
   } else if (e.key === 'Escape') {
+    hideCtxMenu();
     placeType = null;
     selectionId = null;
     selectedIds = [];
@@ -870,10 +1173,8 @@ function bindLive(input, set) {
 
 function bindToolbar() {
   $('#btn-new').addEventListener('click', () => {
-    if (!confirm('Neue Konstruktion erstellen? Ungespeicherte Änderungen gehen verloren.')) return;
-    loadPlan(M.createPlan());
-    fitView();
-    toast('Neue Jurten-Konstruktion');
+    const r = newPlan();
+    if (r) toast(r.message);
   });
   $('#btn-example').addEventListener('click', () => loadExample());
   $('#btn-open').addEventListener('click', () => $('#file-input').click());
@@ -918,6 +1219,10 @@ function bindToolbar() {
   $('#btn-zoom-in').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1.25));
   $('#btn-zoom-out').addEventListener('click', () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / 1.25));
   $('#btn-zoom-fit').addEventListener('click', fitView);
+  $('#zoom-label').addEventListener('click', () => {
+    zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 1 / view.zoom);
+    toast('Zoom 100 %');
+  });
   $('#chk-scalebar').addEventListener('change', (e) => mutate(() => { plan.overlays.scaleBar = e.target.checked; }));
   $('#chk-title').addEventListener('change', (e) => mutate(() => { plan.overlays.title = e.target.checked; }));
   $('#view-mode').addEventListener('change', (e) => {
@@ -964,7 +1269,14 @@ function bindToolbar() {
   });
   $('#prop-w').addEventListener('change', (e) => {
     const v = parseFloat(e.target.value);
-    if (selectionId && Number.isFinite(v)) mutate(() => M.updateElement(plan, selectionId, { w: M.clamp(v, M.MIN_SIZE, 4000) }));
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    if (el && Number.isFinite(v)) {
+      mutate(() => {
+        const w = M.clamp(v, M.MIN_SIZE, 4000);
+        if (isJurteType(el.type)) M.updateElement(plan, el.id, { w, h: w });
+        else M.updateElement(plan, el.id, { w });
+      });
+    }
   });
   $('#prop-h').addEventListener('change', (e) => {
     const v = parseFloat(e.target.value);
@@ -1005,22 +1317,12 @@ function bindToolbar() {
     this._snap = null;
   });
   $('#btn-dup').addEventListener('click', () => {
-    if (!selectedIds.length) return;
-    mutate(() => {
-      selectedIds = selectedIds.map((id) => {
-        const c = M.duplicateElement(plan, id);
-        return c ? c.id : id;
-      });
-      selectionId = selectedIds[selectedIds.length - 1] || null;
-    });
+    const r = duplicateSelected();
+    if (r) toast(r.message);
   });
   $('#btn-del').addEventListener('click', () => {
-    if (!selectedIds.length) return;
-    mutate(() => {
-      for (const id of [...selectedIds]) M.removeElement(plan, id);
-      selectedIds = [];
-      selectionId = null;
-    });
+    const r = deleteSelected();
+    if (r) toast(r.message);
   });
   $('#mode-raster').addEventListener('click', () => {
     mutate(() => { plan.showGrid = plan.showGrid === false; });
@@ -1120,11 +1422,7 @@ function commandActions() {
       syncPlaceCursor();
       return { ok: true, message: `Platzieren: ${SYMBOLS[type].label} – Klick auf die Fläche` };
     },
-    neu: () => {
-      loadPlan(M.createPlan());
-      fitView();
-      return { ok: true, message: 'Neue Jurten-Konstruktion erstellt' };
-    },
+    neu: () => newPlan(),
     beispiel: (arg) => loadExample(arg),
     speichern: () => { saveJson(); return { ok: true, message: 'Als JSON gespeichert' }; },
     oeffnen: () => { $('#file-input').click(); return { ok: true, message: 'Datei-Dialog geöffnet' }; },
@@ -1173,16 +1471,11 @@ function commandActions() {
         return { ok: false, message: 'Zwischenablage nicht verfügbar – siehe Sidebar' };
       }
     },
-    loeschen: () => {
-      if (!selectionId) return { ok: false, message: 'Kein Element ausgewählt' };
-      mutate(() => { M.removeElement(plan, selectionId); selectionId = null; });
-      return { ok: true, message: 'Element gelöscht' };
-    },
-    duplizieren: () => {
-      if (!selectionId) return { ok: false, message: 'Kein Element ausgewählt' };
-      mutate(() => { const c = M.duplicateElement(plan, selectionId); selectionId = c ? c.id : null; });
-      return { ok: true, message: 'Element dupliziert' };
-    },
+    loeschen: () => deleteSelected(),
+    duplizieren: () => duplicateSelected(),
+    kopieren: () => copySelection(),
+    einfuegen: () => pasteSelection(),
+    alle: () => selectAll(),
     undo: () => { undo(); return { ok: true, message: 'Rückgängig' }; },
     redo: () => { redo(); return { ok: true, message: 'Wiederholen' }; },
     wiki: () => {

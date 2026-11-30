@@ -110,14 +110,22 @@ Dazu:
 
 ## Bedienung
 
-- **Jurte platzieren:** In der Palette auf „Jurte (6 m)“ etc. klicken (oder Drag & Drop auf die
-  Fläche), dann auf die Fläche klicken. Esc oder Rechtsklick beendet den Platziermodus.
+- **Jurte platzieren:** In der Palette auf „Jurte (6 m)“ etc. klicken (Tasten 1–9, oder Drag & Drop
+  auf die Fläche), dann auf die Fläche klicken. Im Platziermodus folgt eine halbtransparente
+  Vorschau (Ghost) inkl. Snap-Punkt dem Mauszeiger. Esc beendet den Platziermodus; Rechtsklick
+  öffnet ein Kontextmenü (u. a. Platziermodus beenden, Alles auswählen, Einfügen, Messen).
 - **Verschieben/Größe/Drehen:** Element anklicken und ziehen; blaue Griffe an der Auswahl
   (unten rechts = Größe, oben = Drehung in der Stangen-Schrittweite); Pfeiltasten verschieben
-  (Rasterweite, mit Shift 1 m).
-- **Eigenschaften:** Beschriftung (z. B. belegte Gruppe), Farbe, Breite/Höhe, Drehung rechts im
-  Panel; bei Jurten zusätzlich Eckstangen-Anzahl, Durchmesser und Seitenlänge. Doppelklick auf
-  ein Element springt ins Beschriftungsfeld.
+  (Rasterweite, mit Shift 1 m). Mehrfachauswahl: Shift+Klick oder Gummiband; alle Markierungen
+  werden hervorgehoben.
+- **Eigenschaften:** Beschriftung (z. B. belegte Gruppe), Farbe, Breite/Höhe (bei Jurten: Ø),
+  Drehung rechts im Panel; bei Jurten zusätzlich Eckstangen-Anzahl und Seitenlänge. Doppelklick
+  auf ein Element springt ins Beschriftungsfeld; Doppelklick in der Elementliste zentriert die
+  Ansicht auf das Element.
+- **Tastenkürzel:** Strg+A alles auswählen · Strg+C kopieren · Strg+V einfügen · Strg+D duplizieren ·
+  Entf löschen · Strg+Z/Y rückgängig/wiederholen (Buttons zeigen aktiv/inaktiv) · Strg+S speichern ·
+  Ziffern 1–9 Palette-Werkzeug · `/` Befehlszeile · Esc Abbruch · Mausrad = Zoom (Klick auf die
+  Zoom-Anzeige = 100 %) · mittlere Maustaste/Leertaste = Pan.
 - **Raster:** einstellbar in Metern (Standard 5 m); Zeichenfläche-Größe ebenfalls in Metern.
 - **Ansichten:** Raster, Maßstabsleiste und Titelblock einzeln ein-/ausblendbar (Nordpfeil/Legende bewusst weg).
 - **Rückgängig/Wiederholen:** Strg+Z / Strg+Y, Duplizieren Strg+D, Löschen Entf.

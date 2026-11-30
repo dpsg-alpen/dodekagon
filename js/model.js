@@ -535,4 +535,12 @@ export class History {
     this.past.length = 0;
     this.future.length = 0;
   }
+
+  canUndo() {
+    return this.past.length > 0;
+  }
+
+  canRedo() {
+    return this.future.length > 0;
+  }
 }

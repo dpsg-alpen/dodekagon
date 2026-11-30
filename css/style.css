@@ -147,7 +147,8 @@ body {
   font-size: 13px;
 }
 
-#zoom-label { min-width: 44px; text-align: center; color: var(--muted); }
+#zoom-label { min-width: 44px; text-align: center; color: var(--muted); background: none; border: none; font: inherit; cursor: pointer; padding: 0 4px; border-radius: 4px; }
+#zoom-label:hover { color: var(--accent); background: var(--chrome-2); }
 
 #main {
   flex: 1;
@@ -195,6 +196,20 @@ body {
 
 .sym:hover { border-color: var(--accent); background: var(--chrome-2); }
 .sym.active { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.sym { position: relative; }
+.sym .kbd {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 9px;
+  line-height: 1.4;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--muted);
+  background: var(--bg);
+  pointer-events: none;
+}
 
 #canvas-wrap { position: relative; min-width: 0; min-height: 0; background: var(--canvas); }
 
@@ -242,6 +257,7 @@ body {
   border-top: 1px solid var(--line);
 }
 #statusbar .hint { white-space: nowrap; }
+#status-measure { color: #f472b6; white-space: nowrap; }
 #cmdline {
   flex: 0 1 380px;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -256,6 +272,38 @@ body {
 #cmdline::placeholder { color: #565b64; }
 
 #snap-marker polygon { fill: #f59e0b; stroke: #7c4a03; }
+#ghost { pointer-events: none; }
+.multi-outline { fill: rgba(37,99,235,0.07); stroke: #2563eb; stroke-width: 1.2; stroke-dasharray: 5 3; pointer-events: none; }
+
+#ctxmenu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 200px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#ctxmenu[hidden] { display: none; }
+#ctxmenu button {
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#ctxmenu button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+#ctxmenu button:disabled { opacity: 0.4; cursor: default; }
+#ctxmenu .ctx-sep { height: 1px; background: var(--line); margin: 3px 6px; }
+#ctxmenu .ctx-head { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 #measure-line line { stroke: #f472b6; stroke-width: 1.5; }
 #measure-line text { fill: #f472b6; font-size: 13px; font-family: sans-serif; }
 #sel-rect rect { fill: rgba(77, 163, 255, 0.08); stroke: var(--accent); }
@@ -375,7 +423,7 @@ ul.stueckliste li { margin: 1px 0; }
 #toast.show { opacity: 0.97; }
 
 @media print {
-  #toolbar, #palette, #sidebar, #statusbar, #toast { display: none !important; }
+  #toolbar, #palette, #sidebar, #statusbar, #toast, #ctxmenu { display: none !important; }
   body { display: block; background: #fff; }
   #main { display: block; }
   #canvas-wrap { height: 100vh; background: #fff; }

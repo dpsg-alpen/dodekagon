@@ -14,8 +14,11 @@ export const COMMANDS = [
   { name: 'messen', desc: 'Messmodus: zwei Punkte klicken' },
   { name: 'info', desc: 'Infos zum ausgewählten Element' },
   { name: 'stangenliste', args: '[kopieren]', desc: 'Stückliste anzeigen oder in Zwischenablage kopieren' },
-  { name: 'loeschen', aliases: ['delete', 'del'], desc: 'Ausgewähltes löschen' },
+  { name: 'loeschen', aliases: ['delete', 'del'], desc: 'Ausgewähltes löschen (Entf)' },
   { name: 'duplizieren', aliases: ['dup'], desc: 'Ausgewähltes duplizieren (Strg+D)' },
+  { name: 'kopieren', aliases: ['copy'], desc: 'Auswahl in die Zwischenablage kopieren (Strg+C)' },
+  { name: 'einfuegen', aliases: ['paste'], desc: 'Aus Zwischenablage einfügen (Strg+V)' },
+  { name: 'alle', aliases: ['auswaehlen', 'select'], desc: 'Alle Elemente auswählen (Strg+A)' },
   { name: 'undo', aliases: ['zurueck'], desc: 'Rückgängig (Strg+Z)' },
   { name: 'redo', aliases: ['wiederholen'], desc: 'Wiederholen (Strg+Y)' },
   { name: 'wiki', desc: 'Jurtenland-Wiki im Browser öffnen' },
@@ -64,6 +67,9 @@ export function execCommand(line, actions) {
     case 'stangenliste': return arg === 'kopieren' ? actions.stangenlisteCopy() : actions.stangenliste();
     case 'loeschen': case 'delete': case 'del': return actions.loeschen();
     case 'duplizieren': case 'dup': return actions.duplizieren();
+    case 'kopieren': case 'copy': return actions.kopieren();
+    case 'einfuegen': case 'paste': return actions.einfuegen();
+    case 'alle': case 'auswaehlen': case 'select': return actions.alle();
     case 'undo': case 'zurueck': return actions.undo();
     case 'redo': case 'wiederholen': return actions.redo();
     case 'wiki': return actions.wiki();

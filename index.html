@@ -24,6 +24,9 @@
       <button data-cmd="undo">Rückgängig (Strg+Z)</button>
       <button data-cmd="redo">Wiederholen (Strg+Y)</button>
       <button data-cmd="duplizieren">Duplizieren (Strg+D)</button>
+      <button data-cmd="kopieren">Kopieren (Strg+C)</button>
+      <button data-cmd="einfuegen">Einfügen (Strg+V)</button>
+      <button data-cmd="alle">Alles auswählen (Strg+A)</button>
       <button data-cmd="loeschen">Löschen (Entf)</button>
     </div></details>
     <details class="menu"><summary>Ansicht</summary><div class="menu-items">
@@ -76,7 +79,7 @@
       </select>
     </label>
     <button type="button" id="btn-zoom-out" title="Verkleinern">−</button>
-    <span id="zoom-label">100 %</span>
+    <button type="button" id="zoom-label" title="Klick: Zoom 100 %">100 %</button>
     <button type="button" id="btn-zoom-in" title="Vergrößern">+</button>
     <button type="button" id="btn-zoom-fit" title="Gesamten Plan anzeigen">Anpassen</button>
     <button type="button" id="btn-measure" title="Messen: zwei Punkte auf der Fläche klicken">📏 Messen</button>
@@ -92,9 +95,9 @@
       <button id="mode-raster" class="mode on" title="Raster an/aus">RASTER</button>
       <button id="mode-fang" class="mode on" title="Objektfang (Jurten-Snap) an/aus">FANG</button>
       <button id="mode-ortho" class="mode" title="Ortho: nur achsenparallel verschieben">ORTHO</button>
-      <span id="status-pos"></span><span id="status-sel"></span>
+      <span id="status-pos"></span><span id="status-sel"></span><span id="status-measure"></span>
       <input id="cmdline" type="text" placeholder="Befehl … ( „/“ fokussiert, „hilfe“ listet Befehle )" autocomplete="off" spellcheck="false">
-      <span class="hint">Einheit: Meter · Strg+Z/Y · Esc = Abbruch</span>
+      <span class="hint" id="status-hint">Pfeile = verschieben (Umschalt: 1 m) · Strg+A/C/V · 1–9 Werkzeug · „/“ = Befehl · Esc = Abbruch</span>
     </div>
   </div>
   <aside id="sidebar">
@@ -112,8 +115,8 @@
       <div id="props-body" hidden>
         <div class="field"><label for="prop-label">Beschriftung</label><input id="prop-label" type="text"></div>
         <div class="field"><label for="prop-color">Farbe</label><input id="prop-color" type="color"></div>
-        <div class="field"><label for="prop-w">Breite (m)</label><input id="prop-w" type="number" min="1" step="1"></div>
-        <div class="field"><label for="prop-h">Höhe (m)</label><input id="prop-h" type="number" min="1" step="1"></div>
+        <div class="field" id="prop-w-row"><label for="prop-w" id="prop-w-label">Breite (m)</label><input id="prop-w" type="number" min="1" step="1"></div>
+        <div class="field" id="prop-h-row"><label for="prop-h">Höhe (m)</label><input id="prop-h" type="number" min="1" step="1"></div>
         <div class="field"><label for="prop-rot">Drehung (°)</label><input id="prop-rot" type="number" min="0" max="359" step="15"></div>
         <div class="field" id="prop-jurte-row" hidden><label>Jurte</label><span id="prop-jurte"></span></div>
         <div class="field" id="prop-super-row" hidden><label><input type="checkbox" id="prop-super"> Super (Seitenhöhe 2,09 m)</label></div>
@@ -158,6 +161,7 @@
   <form method="dialog"><button>Schließen</button></form>
 </dialog>
 <input type="file" id="file-input" accept=".json,application/json" hidden>
+<div id="ctxmenu" hidden></div>
 <div id="toast"></div>
 <script type="module" src="js/app.js"></script>
 </body>
