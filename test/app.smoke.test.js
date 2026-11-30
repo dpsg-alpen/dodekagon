@@ -270,6 +270,8 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   assert.ok(vbSide[2] >= 300 && vbSide[2] <= 4000 && vbSide[3] >= 200 && vbSide[3] <= 4000, `Seitenansicht viewBox ${vbSide[2]}x${vbSide[3]} px`);
   const maxFs = Math.max(...[...svg.querySelectorAll('#special text')].map((t) => Number(t.getAttribute('font-size'))));
   assert.ok(maxFs <= 20, `Seitenansicht: groesste Schrift ${maxFs} px`);
+  assert.ok(svg.querySelectorAll('#special polygon').length >= 1, 'Abdeckplane-Kappe fehlt in der Seitenansicht');
+  assert.ok(svg.querySelectorAll('#special circle').length >= 13, 'Rauchloch + Oesen fehlen in der Seitenansicht');
   vm.value = 'exploded';
   vm.dispatchEvent(new window.Event('change'));
   const vbExpl = svg.getAttribute('viewBox').split(' ').map(Number);

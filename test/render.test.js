@@ -57,14 +57,22 @@ test('sideViewSpec: enthaelt Dach, Mittelstange, Bemaßung', () => {
   assert.ok(withPlane.nodes.some((n) => n.tag === 'polygon'), 'Seitenplane fehlt in Seitenansicht');
 });
 
-test('sideViewSpec: Rauchloch ist dunkle Oeffnung, kein weisser Kreis', () => {
+test('sideViewSpec: Rauchloch ist dunkle Oeffnung (kein weisser Kreis), Abdeckplane als Kappe, Oesen am Saum', () => {
   const p = createPlan({ width: 300, height: 300 });
   const j = addElement(p, 'jurte', { x: 50, y: 50 });
   const s = sideViewSpec(j, []);
   const circles = s.nodes.filter((n) => n.tag === 'circle');
-  assert.equal(circles.length, 1, 'genau ein Rauchloch-Kreis erwartet');
-  assert.equal(circles[0].attrs.fill, '#0f1013', 'Rauchloch muss dunkel gefuellt sein');
-  assert.ok(Number(circles[0].attrs.r) > 0, 'Rauchloch-Radius fehlt');
+  const rauchloch = circles.filter((c) => c.attrs['stroke-dasharray']);
+  assert.equal(rauchloch.length, 1, 'genau ein Rauchloch-Kreis erwartet');
+  assert.equal(rauchloch[0].attrs.fill, '#0f1013', 'Rauchloch muss dunkel gefuellt sein');
+  assert.ok(Number(rauchloch[0].attrs.r) > 0, 'Rauchloch-Radius fehlt');
+  const oesen = circles.filter((c) => !c.attrs['stroke-dasharray']);
+  assert.equal(oesen.length, 12, 'eine Oese pro Eckstange (12) am unteren Saum erwartet');
+  const caps = s.nodes.filter((n) => n.tag === 'polygon' && n.attrs.fill === '#6b7280');
+  assert.equal(caps.length, 1, 'Abdeckplane-Kappe ueber dem Rauchloch fehlt');
+  const texts = s.nodes.filter((n) => n.tag === 'text').map((n) => n.children.join(''));
+  assert.ok(texts.some((t) => t.includes('Abdeckplane')), 'Abdeckplane-Beschriftung fehlt');
+  assert.ok(texts.some((t) => t.includes('Rauchloch')), 'Rauchloch-Beschriftung fehlt');
 });
 
 test('sideViewMultiSpec: alle Jurten nebeneinander, klickbar, mit Titeln und Ø-Bemaßung', () => {

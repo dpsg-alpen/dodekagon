@@ -109,8 +109,9 @@ function dimLineV(x, y1, y2, label, fs, sw = 0.15) {
 // damit Geometrie und Text vernuenftige Proportionen haben; das SVG skaliert per
 // preserveAspectRatio automatisch auf die verfuegbare Zeichenflaeche.
 
-// Profil einer Jurte (Waende, Dach, Speichen, Mittelstange, Rauchloch) in px.
-// cx/groundY = Mittelpunkt auf Bodenlinie. Rauchloch als dunkle Oeffnung (nicht weisser Kreis).
+// Profil einer Jurte (Waende, Dach mit Traufen-Ueberstand, Speichen, Mittelstange,
+// Rauchloch als dunkle Oeffnung, Abdeckplane als Kappe, Oesen am unteren Saum) in px.
+// cx/groundY = Mittelpunkt auf Bodenlinie.
 function jurteProfile(el, cx, groundY, S) {
   const d = Math.min(el.w, el.h);
   const r = (d / 2) * S;
@@ -121,26 +122,44 @@ function jurteProfile(el, cx, groundY, S) {
   const eaveY = groundY - wallM * S;
   const apexY = groundY - hgtM * S;
   const col = el.color;
+  const ov = 0.18 * S; // Traufen-Ueberstand ueber die Wand hinaus
+  const rauchlochR = ((spec.rauchloch * d) / spec.d / 2) * S;
+  const capR = rauchlochR + 9;
+  const capH = Math.max(rauchlochR * 0.75, 14);
   const nodes = [];
+  // Waende
   nodes.push(h('line', { x1: cx - r, y1: groundY, x2: cx - r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
   nodes.push(h('line', { x1: cx + r, y1: groundY, x2: cx + r, y2: eaveY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx - r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
-  nodes.push(h('line', { x1: cx + r, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  // Dach bis etwas ueber die Traufe hinaus, dann Saum (hem) der Dachplane
+  nodes.push(h('line', { x1: cx - r - ov, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx + r + ov, y1: eaveY, x2: cx, y2: apexY, stroke: col, 'stroke-width': 3 }));
+  nodes.push(h('line', { x1: cx - r - ov, y1: eaveY, x2: cx + r + ov, y2: eaveY, stroke: col, 'stroke-width': 2, 'stroke-opacity': 0.85 }));
+  // Speichen
   for (const t of [0.33, 0.66]) {
     nodes.push(h('line', { x1: cx, y1: apexY, x2: cx - r + 2 * r * t, y2: eaveY, stroke: col, 'stroke-width': 1.2, 'stroke-opacity': 0.5 }));
   }
+  // Mittelstange (gestrichelt)
   nodes.push(h('line', { x1: cx, y1: groundY, x2: cx, y2: apexY, stroke: '#c8ccd4', 'stroke-width': 2, 'stroke-dasharray': '9 7' }));
-  nodes.push(h('circle', {
-    cx, cy: apexY, r: ((spec.rauchloch * d) / spec.d / 2) * S,
-    fill: '#0f1013', stroke: '#e8eaf0', 'stroke-width': 1.5, 'stroke-dasharray': '4 3',
+  // Rauchloch als dunkle Oeffnung
+  nodes.push(h('circle', { cx, cy: apexY, r: rauchlochR, fill: '#0f1013', stroke: '#e8eaf0', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+  // Abdeckplane als kleine Kappe ueber dem Rauchloch
+  nodes.push(h('polygon', {
+    points: `${cx - capR},${apexY + 3} ${cx + capR},${apexY + 3} ${cx},${apexY - capH}`,
+    fill: '#6b7280', 'fill-opacity': 0.9, stroke: '#c8ccd4', 'stroke-width': 1.5,
   }));
-  return { nodes, d, r, eaveY, apexY, wallM, deltaM, hgtM, spec };
+  // Oesen/Schnuerung am unteren Saum der Seitenwand (eine pro Eckstange)
+  const n = jurteCorners(el.type);
+  for (let i = 0; i < n; i++) {
+    const ex = cx - r + (2 * r * (i + 0.5)) / n;
+    nodes.push(h('circle', { cx: ex, cy: groundY - 5, r: 2.2, fill: '#c8ccd4' }));
+  }
+  return { nodes, d, r, eaveY, apexY, wallM, deltaM, hgtM, spec, rauchlochR, capR, capH, ov };
 }
 
 export function sideViewSpec(el, planes = []) {
   const S = 60; // px pro Meter
   const padX = 130;
-  const padT = 64;
+  const padT = 96;
   const padB = 76;
   const m0 = jurteProfile(el, 0, 0, S);
   const W = Math.round(m0.d * S + 2 * padX);
@@ -167,6 +186,7 @@ export function sideViewSpec(el, planes = []) {
   nodes.push(...dimLineV(52, groundY, prof.apexY, `H ${fmt(prof.hgtM, 2)} m`, fsDim, 1.2));
   nodes.push(...dimLineV(cx + prof.r + 48, prof.eaveY, prof.apexY, `Δ ${fmt(prof.deltaM, 2)} m`, fsDim, 1.2));
   nodes.push(h('text', { x: cx + 12, y: prof.apexY + 24, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Mittelstange · Rauchloch Ø ${fmt((prof.spec.rauchloch * prof.d) / prof.spec.d, 2)} m`]));
+  nodes.push(h('text', { x: cx + prof.capR + 8, y: prof.apexY - prof.capH / 2 + 4, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c9c2b4' }, ['Abdeckplane']));
   nodes.push(h('text', { x: cx - prof.r - 12, y: prof.eaveY + 18, 'text-anchor': 'end', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Eckstange (${nLabel(el)}×, je ${fmt(prof.wallM, 2)} m)`]));
   nodes.push(h('text', { x: cx + prof.r + 12, y: (prof.eaveY + prof.apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${prof.spec.dachneigung}°`]));
   nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${el.label ? ` (${el.label})` : ''}`]));
@@ -178,7 +198,7 @@ export function sideViewMultiSpec(jurtas, plan) {
   const S = 60;
   const gap = 80;
   const padX = 90;
-  const padT = 72;
+  const padT = 108;
   const padB = 100;
   const sorted = [...jurtas].sort((a, b) => a.x - b.x || a.y - b.y);
   const items = sorted.map((el) => ({ el, prof: jurteProfile(el, 0, 0, S) }));
@@ -200,7 +220,7 @@ export function sideViewMultiSpec(jurtas, plan) {
     if (it.prof.hgtM > tallest.prof.hgtM) tallest = it;
     nodes.push(h('g', { 'data-jurte-id': it.el.id, cursor: 'pointer' }, jurteProfile(it.el, cx, groundY, S).nodes));
     nodes.push(h('text', {
-      x: cx, y: groundY - it.prof.hgtM * S - 10, 'text-anchor': 'middle',
+      x: cx, y: groundY - it.prof.hgtM * S - it.prof.capH - 14, 'text-anchor': 'middle',
       'font-size': fs, 'font-family': 'sans-serif', fill: '#d6d9de', 'pointer-events': 'none',
     }, [`${SYMBOLS[it.el.type].label}${it.el.label ? ` – ${it.el.label}` : ''}`]));
     nodes.push(...dimLineH(cx - it.prof.r, groundY + 26, cx + it.prof.r, `Ø ${fmt(it.prof.d, 1)} m`, fsDim, 1.2));
