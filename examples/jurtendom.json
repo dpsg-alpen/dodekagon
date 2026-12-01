@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "Jurtendom",
+  "width": 30,
+  "height": 24,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Jurtendom (7 Jurten, Wiki)",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "778d765e-0c76-463c-a3aa-9640473836fa",
+      "type": "jurte",
+      "x": 15,
+      "y": 12,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Dom (aufgestockt)",
+      "color": "#c07f2e",
+      "super": true
+    },
+    {
+      "id": "44e1dc9d-e6a7-4ec2-b828-7de2d42585f7",
+      "type": "jurte",
+      "x": 20.8,
+      "y": 12,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "fe39e736-cebb-4732-a2f6-5315601e10ab",
+      "type": "jurte",
+      "x": 17.900000000000002,
+      "y": 17,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "ba66fbac-6140-4499-a0ac-4eb10169ff0f",
+      "type": "jurte",
+      "x": 12.100000000000001,
+      "y": 17,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "e677aded-c808-4042-9d1a-ba02beb9f15f",
+      "type": "jurte",
+      "x": 9.200000000000001,
+      "y": 12,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "a5e0c510-f4cd-4302-985b-948160799ee2",
+      "type": "jurte",
+      "x": 12.100000000000001,
+      "y": 7,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "b1197fcf-6311-49d4-91ef-ab8700f4afb4",
+      "type": "jurte",
+      "x": 17.900000000000002,
+      "y": 7,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    }
+  ]
+}

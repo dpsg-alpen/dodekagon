@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "Kohtenturm",
+  "width": 20,
+  "height": 20,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Kohtenturm (Kohte auf Jurte, Wiki CAD)",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "f41fb7c0-f418-480f-bd6d-f295595bd764",
+      "type": "jurte",
+      "x": 10,
+      "y": 10,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "98fd32b5-1e9b-4808-bfbe-6752075d3d4b",
+      "type": "kohte",
+      "x": 10,
+      "y": 10,
+      "w": 4.1,
+      "h": 4.1,
+      "rotation": 0,
+      "label": "Kohte (oben)",
+      "color": "#4f7a3a",
+      "kohteSW": "s70"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "Gigaset + Türmchen",
+  "width": 24,
+  "height": 24,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Gigaset mit zwei Kohtentürmchen (Wiki CAD)",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "65d908ad-6c4f-4af1-acf5-b1f3a65d7999",
+      "type": "gigajurte",
+      "x": 12,
+      "y": 12,
+      "w": 9,
+      "h": 9,
+      "rotation": 0,
+      "label": "Gigajurte (9 m)",
+      "color": "#8a5fc0"
+    },
+    {
+      "id": "4c9c3702-609e-4374-8ed1-1142ca1cfeb9",
+      "type": "jurte",
+      "x": 12,
+      "y": 12,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurtendach oben (Rauchloch-Abdeckung)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "f35986fd-7e7e-4f37-b774-e137085e30c5",
+      "type": "abdeckplane",
+      "x": 12,
+      "y": 12,
+      "w": 6,
+      "h": 2,
+      "rotation": 0,
+      "label": "Seitenplane",
+      "color": "#9e8b6e",
+      "jurteId": "4c9c3702-609e-4374-8ed1-1142ca1cfeb9",
+      "side": 3,
+      "depth": 1.5
+    },
+    {
+      "id": "5b329570-fc4d-4517-b930-acca0777c5d2",
+      "type": "kohte",
+      "x": 18.6,
+      "y": 12,
+      "w": 4.1,
+      "h": 4.1,
+      "rotation": 270,
+      "label": "Kohtentürmchen",
+      "color": "#4f7a3a",
+      "kohteSW": "s70"
+    },
+    {
+      "id": "04b11289-2460-48ef-a2b1-cc52c09a7ddd",
+      "type": "kohte",
+      "x": 5.5,
+      "y": 12,
+      "w": 4.1,
+      "h": 4.1,
+      "rotation": 90,
+      "label": "Kohtentürmchen",
+      "color": "#4f7a3a",
+      "kohteSW": "s70"
+    }
+  ]
+}

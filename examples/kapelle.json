@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "Kapelle",
+  "width": 24,
+  "height": 20,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Kapelle (Jurte + Kohtenapsis, Wiki CAD)",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "58cbce64-85e5-4312-a4b8-1c99af3b6450",
+      "type": "jurte",
+      "x": 13,
+      "y": 11,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "501be5d9-6e21-4c1b-bc19-a428fc2c68b7",
+      "type": "kohte",
+      "x": 13,
+      "y": 6,
+      "w": 4.1,
+      "h": 4.1,
+      "rotation": 180,
+      "label": "Apsis (Kohte)",
+      "color": "#4f7a3a",
+      "kohteSW": "s70"
+    }
+  ]
+}

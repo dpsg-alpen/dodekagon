@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "Jurtentrapez",
+  "width": 26,
+  "height": 22,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Jurtentrapez (5 Jurten, Wiki CAD)",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "52a2474a-b0df-4437-b152-ae3686beee62",
+      "type": "jurte",
+      "x": 6,
+      "y": 13,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "b303374c-dba5-44f9-bb88-ae9ae3b32b36",
+      "type": "jurte",
+      "x": 11.8,
+      "y": 13,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "86e3b78c-4590-428d-8c07-850a1315da5d",
+      "type": "jurte",
+      "x": 17.6,
+      "y": 13,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "93651d85-f048-4251-b567-c42315f8840f",
+      "type": "jurte",
+      "x": 8.9,
+      "y": 8,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "b6742d47-f09b-45bd-a661-fae14631190f",
+      "type": "jurte",
+      "x": 14.700000000000001,
+      "y": 8,
+      "w": 6,
+      "h": 6,
+      "rotation": 0,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    }
+  ]
+}

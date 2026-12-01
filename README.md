@@ -53,8 +53,13 @@ bekommen optional **Abspannleinen** (Eigenschaft „Abspannung zeichnen“: 1 ge
 Eckstange im Grundriss, in der Seitenansicht von der Traufe zum Boden). Die verlinkten SketchUp-Dateien
 (.skp) dienen dort als 3D-Referenz und werden nicht eingelesen.
 
-**Vorlagen:** „Beispiel“ lädt die Jurtenburg, Befehl `beispiel dreier` die **Dreier-Jurte**
-(3 Jurtendächer wabenförmig verbunden, 73,5 m², 60–80 Personen – `examples/dreier-jurte.json`).
+**Vorlagen (Datei-Menü oder Befehl `beispiel <name>`)** – Konstruktionen nach Wiki-CAD/Wiki-Artikeln,
+Verbindungen per Snap-Logik verifiziert:
+`beispiel` Jurtenburg · `dreier` Dreier-Jurte (3 Jurten wabenförmig, 73,5 m²) · `achterdom` 8 Jurten im
+Ring (Ecke-an-Ecke) · `jurtendom` 7 Jurten, Mitte als aufgestockter Dom (12 Kanten-Verbindungen) ·
+`jurtentrapez` 5 Jurten in 2 Reihen (7 Kanten-Verbindungen) · `kapelle` Jurte + Kohtenapsis ·
+`kohtenturm` Kohte mittig auf Jurte · `gigaset` 9-m-Dach + 6-m-Jurtendach oben + Abdeckplane ·
+`gigaset-tuermchen` Gigaset + 2 Kohten an gegenüberliegenden Ecken (je `examples/<name>.json`).
 
 ## Jurtenburgen bauen (Snap)
 

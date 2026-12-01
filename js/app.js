@@ -1481,9 +1481,21 @@ function renderPlansDialog() {
   }
 }
 
+const EXAMPLES = {
+  '': { file: 'examples/beispiel-jurtenburg.json', label: 'Beispiel-Jurtenburg' },
+  dreier: { file: 'examples/dreier-jurte.json', label: 'Dreier-Jurte' },
+  achterdom: { file: 'examples/achterdom.json', label: 'Achterdom' },
+  jurtendom: { file: 'examples/jurtendom.json', label: 'Jurtendom' },
+  jurtentrapez: { file: 'examples/jurtentrapez.json', label: 'Jurtentrapez' },
+  kapelle: { file: 'examples/kapelle.json', label: 'Kapelle' },
+  kohtenturm: { file: 'examples/kohtenturm.json', label: 'Kohtenturm' },
+  gigaset: { file: 'examples/gigaset.json', label: 'Gigaset' },
+  'gigaset-tuermchen': { file: 'examples/gigaset-tuermchen.json', label: 'Gigaset mit Kohtentürmchen' },
+};
+
 async function loadExample(variant) {
-  const file = variant === 'dreier' ? 'examples/dreier-jurte.json' : variant === 'achterdom' ? 'examples/achterdom.json' : 'examples/beispiel-jurtenburg.json';
-  const label = variant === 'dreier' ? 'Dreier-Jurte' : variant === 'achterdom' ? 'Achterdom' : 'Beispiel-Jurtenburg';
+  const ex = EXAMPLES[variant || ''] || EXAMPLES[''];
+  const { file, label } = ex;
   try {
     const res = await fetch(file);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

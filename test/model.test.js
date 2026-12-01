@@ -458,6 +458,30 @@ test('Achterdom-Beispiel: 8 Jurten im Ring, 8 Ecken-Verbindungen', () => {
   assert.ok(jurteConnections(p).every((c) => c.kind === 'corner'), 'Ring nur Ecke-an-Ecke');
 });
 
+test('Wiki-CAD-Konstruktionen als Beispiele: laden + Verbindungen geprueft', () => {
+  const cases = {
+    jurtendom: { jurten: 7, conns: 12, kind: 'edge' },
+    jurtentrapez: { jurten: 5, conns: 7, kind: 'edge' },
+    kapelle: { jurten: 2, conns: 1, kind: 'corner' },
+    kohtenturm: { jurten: 2, conns: 0 },
+    gigaset: { jurten: 2, conns: 0, planes: 1 },
+    'gigaset-tuermchen': { jurten: 4, conns: 2, kind: 'corner' },
+  };
+  for (const [name, exp] of Object.entries(cases)) {
+    const p = deserializePlan(readFileSync(new URL(`../examples/${name}.json`, import.meta.url), 'utf8'));
+    assert.equal(p.elements.filter((e) => isJurteType(e.type)).length, exp.jurten, `${name}: Jurten-Anzahl`);
+    const conns = jurteConnections(p);
+    assert.equal(conns.length, exp.conns, `${name}: Verbindungen`);
+    if (exp.kind) assert.ok(conns.every((c) => c.kind === exp.kind), `${name}: Verbindungstyp`);
+    if (exp.planes) assert.equal(p.elements.filter((e) => isPlaneType(e.type)).length, exp.planes, `${name}: Planen`);
+  }
+  const dom = deserializePlan(readFileSync(new URL('../examples/jurtendom.json', import.meta.url), 'utf8'));
+  assert.ok(dom.elements.some((e) => e.super === true), 'Jurtendom: Mittlere Jurte (Dom) soll aufgestockt/super sein');
+  const gig = deserializePlan(readFileSync(new URL('../examples/gigaset.json', import.meta.url), 'utf8'));
+  assert.ok(gig.elements.some((e) => e.type === 'gigajurte'), 'Gigaset braucht Gigajurte (9 m, 18 Ecken)');
+  assert.ok(gig.elements.some((e) => e.type === 'abdeckplane'), 'Gigaset braucht Abdeckplane oben');
+});
+
 test('Dreier-Jurte-Beispiel: 3 Jurten, 3 Kanten-Verbindungen', () => {
   const p = deserializePlan(readFileSync(new URL('../examples/dreier-jurte.json', import.meta.url), 'utf8'));
   assert.equal(p.elements.filter((e) => e.type === 'jurte').length, 3);
