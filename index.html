@@ -15,6 +15,7 @@
       <button data-cmd="neu">Neu</button>
       <button data-cmd="beispiel">Beispiel: Jurtenburg</button>
       <button data-cmd="beispiel dreier">Beispiel: Dreier-Jurte</button>
+      <button data-cmd="beispiel achterdom">Beispiel: Achterdom (8 Jurten im Ring)</button>
       <button data-cmd="oeffnen">Öffnen…</button>
       <button data-cmd="speichern">Speichern (Strg+S)</button>
       <button data-cmd="pdf">Export PDF (DIN A4)</button>
@@ -128,6 +129,15 @@
         <div class="field" id="prop-jurte-row" hidden><label>Jurte</label><span id="prop-jurte"></span></div>
         <div class="field" id="prop-super-row" hidden><label><input type="checkbox" id="prop-super"> Super (Seitenhöhe 2,09 m)</label></div>
         <div class="field" id="prop-abspannung-row" hidden><label><input type="checkbox" id="prop-abspannung"> Abspannung zeichnen (Abspannleinen, 1 pro Eckstange)</label></div>
+        <div class="field" id="prop-kohte-row" hidden><label for="prop-kohte-sw">Kohte-Variante</label>
+          <select id="prop-kohte-sw">
+            <option value="s70">S70/99 (Seitenwand 70 cm)</option>
+            <option value="s45">S45/59 (Seitenwand 45 cm)</option>
+            <option value="s20">S20/53 (Erdstreifen 20 cm)</option>
+            <option value="s00">S00/52 (ohne Seitenwand)</option>
+          </select>
+        </div>
+        <div class="field" id="prop-segs-row" hidden><label for="prop-segs">Verlängerung (Segmente à 157 cm)</label><input id="prop-segs" type="number" min="1" max="3" step="1"></div>
         <div class="field" id="prop-plane-row" hidden>
           <label>Plane an</label><span id="prop-plane-info"></span>
         </div>

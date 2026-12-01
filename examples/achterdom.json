@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "Achterdom",
+  "width": 40,
+  "height": 40,
+  "gridSize": 0.1,
+  "showGrid": true,
+  "meta": {
+    "title": "Jurten-Konstruktion",
+    "event": "",
+    "date": "",
+    "author": ""
+  },
+  "overlays": {
+    "scaleBar": true,
+    "title": true
+  },
+  "layers": {
+    "planes": true,
+    "connections": true,
+    "dims": true,
+    "labels": true
+  },
+  "elements": [
+    {
+      "id": "09796e32-c7fd-43d2-bb82-247a40fad93a",
+      "type": "jurte",
+      "x": 27.8,
+      "y": 20,
+      "w": 6,
+      "h": 6,
+      "rotation": 120,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "e075a4b2-776d-4a5e-8906-3a022f341efe",
+      "type": "jurte",
+      "x": 25.5,
+      "y": 25.5,
+      "w": 6,
+      "h": 6,
+      "rotation": 150,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "b7cffd6f-08db-4b78-b62c-065743cbcacd",
+      "type": "jurte",
+      "x": 20,
+      "y": 27.8,
+      "w": 6,
+      "h": 6,
+      "rotation": 210,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "41b44c88-8f99-475b-b6d9-1e9d8fce8c65",
+      "type": "jurte",
+      "x": 14.5,
+      "y": 25.5,
+      "w": 6,
+      "h": 6,
+      "rotation": 240,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "1ff45e42-b144-4841-a86d-1d9e131c7316",
+      "type": "jurte",
+      "x": 12.200000000000001,
+      "y": 20,
+      "w": 6,
+      "h": 6,
+      "rotation": 300,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "9bbadfc1-c08c-4e10-a402-8db8fa33196f",
+      "type": "jurte",
+      "x": 14.5,
+      "y": 14.5,
+      "w": 6,
+      "h": 6,
+      "rotation": 330,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "e7b50054-0ce3-4334-ba85-ebc271ceb69d",
+      "type": "jurte",
+      "x": 20,
+      "y": 12.200000000000001,
+      "w": 6,
+      "h": 6,
+      "rotation": 30,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    },
+    {
+      "id": "4fdefbc6-e35a-4f03-972f-8365d5857144",
+      "type": "jurte",
+      "x": 25.5,
+      "y": 14.5,
+      "w": 6,
+      "h": 6,
+      "rotation": 60,
+      "label": "Jurte (6 m)",
+      "color": "#c07f2e"
+    }
+  ]
+}

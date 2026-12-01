@@ -1,5 +1,5 @@
 import { h, fmt } from './spec.js';
-import { SYMBOLS, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
+import { SYMBOLS, isJurteType, isOvalType, jurteCorners, cornerCount, jurteSideLength } from './symbols.js';
 import { jurteConnections, isPlaneType, planeGeometry, jurteVertex, jurteSpec, jurteHeight, roofSlopeLength, explodedParts, wallHeight, planeSpecOf, planeHeightM, planeSides } from './model.js';
 
 export { h };
@@ -74,10 +74,17 @@ export function renderApp(svg, plan, view, opts = {}) {
 }
 
 export function dimsSpec(el, k) {
+  const fs = Math.max(12.6 / (k || 14), 1.2);
+  if (isOvalType(el.type)) {
+    // Oval: nur Laenge x Durchmesser bemaßen
+    return [
+      ...dimLineH(el.x - el.w / 2, el.y + el.h / 2 + 4, el.x + el.w / 2, `L ${fmt(el.w, 2)} m`, fs, 0.22),
+      ...dimLineV(el.x - el.w / 2 - 4, el.y - el.h / 2, el.y + el.h / 2, `Ø ${fmt(el.h, 1)} m`, fs, 0.22),
+    ];
+  }
   const r = Math.min(el.w, el.h) / 2;
   const n = jurteCorners(el.type);
   const step = 360 / n;
-  const fs = Math.max(12.6 / (k || 14), 1.2);
   const nodes = [];
   const dimCol = '#5eb1ff';
   const y = el.y + r + 4;
@@ -190,7 +197,7 @@ export function sideViewSpec(el, planes = []) {
   const H = Math.round(m0.hgtM * S + padT + padB);
   const groundY = H - padB;
   const cx = W / 2;
-  const hasWall = planes.some((p) => planeSides(p.type) > 0);
+  const hasWall = hasWallFor(el, planes);
   const prof = jurteProfile(el, cx, groundY, S, hasWall);
   const fs = 13;
   const fsDim = 12;
@@ -231,6 +238,9 @@ export function sideViewSpec(el, planes = []) {
   nodes.push(h('text', { x: cx + prof.r + 12, y: (prof.eaveY + prof.apexY) / 2 - 14, 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Dachneigung ${prof.spec.dachneigung}°`]));
   const custom = el.label && el.label !== SYMBOLS[el.type].label ? ` (${el.label})` : '';
   nodes.push(h('text', { x: cx, y: 32, 'text-anchor': 'middle', 'font-size': fsTitle, 'font-weight': 'bold', 'font-family': 'sans-serif', fill: '#d6d9de' }, [`Seitenansicht – ${SYMBOLS[el.type].label}${custom}`]));
+  if (isOvalType(el.type)) {
+    nodes.push(h('text', { x: cx, y: 52, 'text-anchor': 'middle', 'font-size': fs, 'font-family': 'sans-serif', fill: '#c8ccd4' }, [`Länge ${fmt(el.w, 2)} m · Ø ${fmt(el.h, 1)} m · ${el.segs || 1}× Zwischendachteil à 157 cm (Grundriss zeigt die ovale Form)`]));
+  }
   return { W, H, nodes };
 }
 
@@ -242,8 +252,8 @@ export function sideViewMultiSpec(jurtas, plan) {
   const padT = 108;
   const padB = 100;
   const sorted = [...jurtas].sort((a, b) => a.x - b.x || a.y - b.y);
-  const planesOf = (el) => plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id && planeSides(p.type) > 0);
-  const items = sorted.map((el) => ({ el, hasWall: planesOf(el).length > 0, prof: jurteProfile(el, 0, 0, S, false) }));
+  const planesOf = (el) => plan.elements.filter((p) => isPlaneType(p.type) && p.jurteId === el.id);
+  const items = sorted.map((el) => ({ el, hasWall: hasWallFor(el, planesOf(el)), prof: jurteProfile(el, 0, 0, S, false) }));
   const groundW = items.reduce((a, it) => a + it.prof.d * S, 0) + gap * (items.length - 1);
   const maxH = Math.max(...items.map((it) => it.prof.hgtM * S));
   const W = Math.round(groundW + 2 * padX);
@@ -276,7 +286,14 @@ export function sideViewMultiSpec(jurtas, plan) {
 }
 
 function nLabel(el) {
-  return jurteCorners(el.type);
+  return cornerCount(el);
+}
+
+// Wand existiert bei Jurten nur mit eingeknöpften Seitenplanen; bei der Kohte ist sie
+// in den Kohtenblättern integriert (abhaengig von der S-Variante, KOHTE_SW).
+function hasWallFor(el, planes) {
+  if (el.type === 'kohte') return wallHeight(el) > 0.01;
+  return planes.some((p) => planeSides(p.type) > 0);
 }
 
 export function explodedSpec(el, plan) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SYMBOLS, CATEGORIES, jurteSideLength, jurteArea, isJurteType } from '../js/symbols.js';
+import { SYMBOLS, CATEGORIES, jurteSideLength, jurteArea, isJurteType, isOvalType, ovalSize, cornerCount } from '../js/symbols.js';
 import { h } from '../js/spec.js';
 
 const categoryIds = new Set(CATEGORIES.map((c) => c.id));
@@ -25,6 +25,24 @@ test('draw liefert Knoten-Spezifikationen', () => {
       assert.ok(Array.isArray(n.children), `${type}: Knoten ohne children`);
     }
   }
+});
+
+test('Oval-Varianten: Theaterjurte/Langkohte – Segment à 157 cm, Flaeche ~+9 m² pro Segment', () => {
+  assert.ok(isOvalType('theaterjurte') && isOvalType('langkohte') && !isOvalType('jurte'));
+  assert.ok(isJurteType('theaterjurte'), 'Oval muss Jurte sein (Stückliste/Ansichten)');
+  const s1 = ovalSize('theaterjurte', 1);
+  assert.ok(Math.abs(s1.w - 7.65) < 0.01 && Math.abs(s1.h - 6.08) < 0.01, `1 Segment: ${s1.w}x${s1.h} (Wiki: 765 cm)`);
+  assert.ok(Math.abs(ovalSize('theaterjurte', 3).w - 10.79) < 0.01, '3 Segmente = 1079 cm (Wiki)');
+  const a1 = jurteArea('theaterjurte', ...Object.values(ovalSize('theaterjurte', 1)));
+  const a2 = jurteArea('theaterjurte', ...Object.values(ovalSize('theaterjurte', 2)));
+  assert.ok(Math.abs((a2 - a1) - 9.5) < 0.1, `+1 Segment soll ~9 m² ergeben (Wiki), ist ${(a2 - a1).toFixed(2)}`);
+  assert.ok(a1 > jurteArea('jurte', 6, 6), 'Oval groesser als runde Jurte');
+  assert.equal(cornerCount({ type: 'theaterjurte', segs: 2 }), 12 + 4, '2 Segmente = +4 Stangen');
+  assert.equal(cornerCount({ type: 'jurte' }), 12);
+  assert.equal(jurteSideLength('theaterjurte'), 1.57);
+  const nodes = SYMBOLS.theaterjurte.draw(h, { w: 7.65, h: 6.08, color: '#d0913a', label: '', segs: 1 });
+  assert.ok(nodes.some((n) => n.tag === 'polygon'), 'Oval-Grundriss fehlt');
+  assert.equal(nodes.filter((n) => n.tag === 'circle').length, 16, '14 Stangen-Punkte (12+2×1 Segment) + 2 Mittelstangen erwartet');
 });
 
 test('Jurtenfamilie: Kohte 4,1m/4, Jurte 6m/12, Superjurte 8m/16, Gigajurte 9m/18', () => {

@@ -3,7 +3,7 @@ import { SYMBOLS } from './symbols.js';
 export const COMMANDS = [
   { name: 'hilfe', aliases: ['?', 'help'], desc: 'Diese Befehlsliste' },
   { name: 'neu', desc: 'Neue Konstruktion erstellen' },
-  { name: 'beispiel', args: '[dreier]', desc: 'Beispiel laden: Jurtenburg oder Dreier-Jurte' },
+  { name: 'beispiel', args: '[dreier|achterdom]', desc: 'Beispiel laden: Jurtenburg, Dreier-Jurte oder Achterdom' },
   { name: 'speichern', aliases: ['save'], desc: 'Als JSON speichern (Strg+S)' },
   { name: 'oeffnen', aliases: ['open', 'laden'], desc: 'JSON-Datei öffnen' },
   { name: 'pdf', desc: 'Druckfertige PDF nach DIN exportieren (A4, Blattrahmen + Titelblock)' },

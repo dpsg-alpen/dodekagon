@@ -318,4 +318,40 @@ test('Smoke: Jurten-Tool bootet, Jurten snappen zu Jurtenburg, Stangenliste, Dru
   chkAb.checked = false;
   chkAb.dispatchEvent(new window.Event('change'));
   assert.equal(svg.querySelectorAll('#guylines line').length, 0, 'Abspannung-Ausblenden zeichnet keine Leinen mehr');
+
+  // Varianten: Theaterjurte (oval) platzieren + Segmente aendern
+  const thBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Theaterjurte'));
+  assert.ok(thBtn, 'Theaterjurte fehlt in der Palette');
+  const langBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Langkohte'));
+  assert.ok(langBtn, 'Langkohte fehlt in der Palette');
+  const beforeEls = svg.querySelectorAll('#world g.element').length;
+  thBtn.click();
+  down(500, 250);
+  up(500, 250);
+  assert.equal(svg.querySelectorAll('#world g.element').length, beforeEls + 1, 'Theaterjurte wurde nicht platziert');
+  assert.ok(document.querySelector('#overview').textContent.includes('Theaterjurte'), 'Theaterjurte fehlt in der Uebersicht');
+  thBtn.click();
+  const thRow = [...document.querySelectorAll('#element-list .list-row')].find((b) => b.textContent.startsWith('Theaterjurte'));
+  thRow.click();
+  assert.ok(!document.querySelector('#prop-segs-row').hidden, 'Segmente-Zeile fehlt bei Oval-Jurte');
+  assert.ok(document.querySelector('#prop-w-row').hidden, 'Breite-Zeile soll bei Oval ausgeblendet sein');
+  const segs = document.querySelector('#prop-segs');
+  segs.value = '3';
+  segs.dispatchEvent(new window.Event('change'));
+  assert.ok(document.querySelector('#prop-jurte').textContent.includes('3 Segment'), 'Segment-Anzeige fehlt: ' + document.querySelector('#prop-jurte').textContent);
+
+  // Kohte-Variante wechseln (S70/99 -> S00/52)
+  const kohteBtn = [...document.querySelectorAll('.sym')].find((b) => b.title.startsWith('Kohte ('));
+  kohteBtn.click();
+  down(600, 250);
+  up(600, 250);
+  kohteBtn.click();
+  const kohteRow = [...document.querySelectorAll('#element-list .list-row')].find((b) => b.textContent.startsWith('Kohte'));
+  kohteRow.click();
+  assert.ok(!document.querySelector('#prop-kohte-row').hidden, 'Kohte-Varianten-Zeile fehlt');
+  const ksw = document.querySelector('#prop-kohte-sw');
+  assert.equal(ksw.value, 's70', 'Default S70/99 erwartet');
+  ksw.value = 's00';
+  ksw.dispatchEvent(new window.Event('change'));
+  assert.equal(ksw.value, 's00', 'Kohte-Variante wechselt nicht');
 });

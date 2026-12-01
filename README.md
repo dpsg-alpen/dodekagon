@@ -17,6 +17,17 @@ Alle Maße aus dem [Jurtenland-Wiki](https://wiki.jurtenland.eu/wiki/Hauptseite)
 | Superjurte (Großjurte) | 8 m (805 cm) | 16 | 1,56 m | 1,65 m | 1,52 m | 24° | 1,27 m |
 | Gigajurte | 9 m (916 cm) | 18 | 1,56 m | 1,65 m | 1,85 m | 25° | 1,27 m |
 
+**Weitere Varianten (Wiki „CAD“ / „Die Theaterjurte“):**
+- **Theaterjurte & Langkohte (oval):** Jurte/Kohte-Grunddurchmesser, in Längsrichtung um je
+  **157 cm pro Segment** verlängerbar (1 Segment = 765 cm, 2 = 922 cm, 3 = 1079 cm; +ca. 9 m² pro
+  Segment). Eigenschaften: „Verlängerung (Segmente à 157 cm)“ 1–3. Im Grundriss als Oval mit 2
+  Mittelstangen gezeichnet, Bemaßung Länge × Ø; Stückliste: 2 Halbjurtendächer + n Zwischendachteile
+  (Theaterplanen). Ovale snappen nicht an Ecken/Kanten (keine regelmäßigen Kanten).
+- **Kohte S00/52, S20/53, S45/59, S70/99:** Seitenwandhöhe 0 / 20 (Erdstreifen) / 45 / 70 cm,
+  umschaltbar in den Eigenschaften („Kohte-Variante“); wirkt auf Seitenansicht und Eckstangenlänge.
+- **Beispiel „Achterdom“:** 8 Jurten im Ring, Ecke-an-Ecke verbunden (Datei → Beispiel: Achterdom
+  oder Befehl `beispiel achterdom`, `examples/achterdom.json`).
+
 Dazu pro Jurte schaltbar: **Super-Variante** (Seitenhöhe 2,09 m, Super-Doppelzeltbahnen 323×209 cm,
 Aufstellstäbe min 209 cm – Checkbox in den Eigenschaften).
 

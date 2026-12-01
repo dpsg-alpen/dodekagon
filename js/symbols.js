@@ -48,11 +48,66 @@ function jurteSymbol(label, corners, sizeM, color) {
   };
 }
 
+// Ovale Jurten (Theaterjurte/Langkohte): Grundform wie Jurte/Kohte, in Laengsrichtung
+// um je 157 cm (ein Zwischendachteil/Theaterplane) pro Segment verlängerbar (Wiki).
+function ovalDraw(h, el, baseCorners) {
+  const r = Math.min(el.w, el.h) / 2;
+  const straight = Math.max(el.w - 2 * r, 0);
+  const cxR = straight / 2;
+  const pts = [];
+  const seg = 12;
+  for (let i = 0; i <= seg; i++) {
+    const a = -Math.PI / 2 + (i / seg) * Math.PI;
+    pts.push(`${(cxR + Math.cos(a) * r).toFixed(3)},${(Math.sin(a) * r).toFixed(3)}`);
+  }
+  for (let i = 0; i <= seg; i++) {
+    const a = Math.PI / 2 + (i / seg) * Math.PI;
+    pts.push(`${(-cxR + Math.cos(a) * r).toFixed(3)},${(Math.sin(a) * r).toFixed(3)}`);
+  }
+  const kids = [h('polygon', { points: pts.join(' '), ...shape(el, { 'fill-opacity': 0.22, 'stroke-width': 0.45 }) })];
+  // Eckstangen-Punkte gleichmaessig auf dem Oval-Umfang
+  const n = baseCorners + 2 * (el.segs || 1);
+  const per = 2 * Math.PI * r + 2 * straight;
+  for (let i = 0; i < n; i++) {
+    const s = (i / n) * per;
+    let p;
+    if (s < Math.PI * r) {
+      const a = -Math.PI / 2 + s / r;
+      p = { x: cxR + Math.cos(a) * r, y: Math.sin(a) * r };
+    } else if (s < Math.PI * r + straight) {
+      p = { x: cxR - (s - Math.PI * r), y: r };
+    } else if (s < 2 * Math.PI * r + straight) {
+      const a = Math.PI / 2 + (s - Math.PI * r - straight) / r;
+      p = { x: -cxR + Math.cos(a) * r, y: Math.sin(a) * r };
+    } else {
+      p = { x: -cxR + (s - 2 * Math.PI * r - straight), y: -r };
+    }
+    kids.push(h('circle', { cx: p.x, cy: p.y, r: Math.max(r * 0.09, 0.2), fill: el.color, stroke: '#fff', 'stroke-width': 0.06 }));
+  }
+  // zwei Mittelstangen in der Mitte (Ovaljurte hat zwei)
+  kids.push(h('line', { x1: -cxR, y1: 0, x2: cxR, y2: 0, stroke: el.color, 'stroke-width': 0.12, 'stroke-opacity': 0.35 }));
+  const mOff = Math.max(cxR, r * 0.35);
+  for (const mx of [-mOff, mOff]) {
+    kids.push(h('circle', { cx: mx, cy: 0, r: Math.max(r * 0.13, 0.3), fill: el.color, stroke: '#fff', 'stroke-width': 0.08 }));
+  }
+  return kids;
+}
+
 export const SYMBOLS = {
-  kohte: jurteSymbol('Kohte (4,1 m)', 4, 4.1, '#4f7a3a'),
+  kohte: { ...jurteSymbol('Kohte (4,1 m)', 4, 4.1, '#4f7a3a'), kohteSW: 's70' },
   jurte: jurteSymbol('Jurte (6 m)', 12, 6, '#c07f2e'),
   superjurte: jurteSymbol('Superjurte (8 m)', 16, 8, '#b0532f'),
   gigajurte: jurteSymbol('Gigajurte (9 m)', 18, 9, '#8a5fc0'),
+  theaterjurte: {
+    label: 'Theaterjurte (oval)', category: 'unterkunft', defaultSize: { w: 7.65, h: 6.08 }, color: '#d0913a', defaultLabel: 'Theaterjurte',
+    jurteCorners: 12, oval: true, ovalD: 6.08,
+    draw(h, el) { return ovalDraw(h, el, 12); },
+  },
+  langkohte: {
+    label: 'Langkohte (oval)', category: 'unterkunft', defaultSize: { w: 5.67, h: 4.1 }, color: '#5d8a4a', defaultLabel: 'Langkohte',
+    jurteCorners: 4, oval: true, ovalD: 4.1,
+    draw(h, el) { return ovalDraw(h, el, 4); },
+  },
   feld: {
     label: 'Rechteck', category: 'markierung', defaultSize: { w: 12, h: 8 }, color: '#90a4ae',
     draw(h, el) {
@@ -139,17 +194,43 @@ export function isJurteType(type) {
   return Boolean(SYMBOLS[type] && SYMBOLS[type].jurteCorners);
 }
 
+export function isOvalType(type) {
+  return Boolean(SYMBOLS[type] && SYMBOLS[type].oval);
+}
+
+export function ovalDOf(type) {
+  return (SYMBOLS[type] && SYMBOLS[type].ovalD) || 0;
+}
+
+// Ovaljurte: Durchmesser + segs Segmente à 157 cm (wirksame Kante, Wiki "Die Theaterjurte")
+export function ovalSize(type, segs) {
+  const d = ovalDOf(type);
+  const s = Math.max(1, Math.min(3, Math.round(segs || 1)));
+  return { w: Math.round((d + s * 1.57) * 100) / 100, h: d, segs: s };
+}
+
+// Eckstangen-Anzahl inkl. 2 Stangen pro Verlaengerungs-Segment
+export function cornerCount(el) {
+  const base = jurteCorners(el.type);
+  return isOvalType(el.type) ? base + 2 * (el.segs || 1) : base;
+}
+
 export function jurteCorners(type) {
   return SYMBOLS[type] && SYMBOLS[type].jurteCorners ? SYMBOLS[type].jurteCorners : 0;
 }
 
 export function jurteSideLength(type, w, h) {
+  if (isOvalType(type)) return 1.57; // wirksame Kante eines Segments
   const n = jurteCorners(type);
   if (!n) return 0;
   return Math.min(w, h) * Math.sin(Math.PI / n);
 }
 
 export function jurteArea(type, w, h) {
+  if (isOvalType(type)) {
+    const r = Math.min(w, h) / 2;
+    return Math.PI * r * r + Math.max(w - 2 * r, 0) * 2 * r; // Kreisflaeche + Rechteck
+  }
   const n = jurteCorners(type);
   if (!n) return 0;
   const r = Math.min(w, h) / 2;

@@ -1,4 +1,4 @@
-import { SYMBOLS, CATEGORIES, isJurteType, jurteCorners, jurteSideLength } from './symbols.js';
+import { SYMBOLS, CATEGORIES, isJurteType, isOvalType, jurteCorners, cornerCount, ovalSize, jurteSideLength } from './symbols.js';
 import { isPlaneType } from './model.js';
 import { fmt } from './spec.js';
 import { execCommand } from './commands.js';
@@ -279,9 +279,11 @@ function renderOverview() {
     for (const j of jurtas) {
       const row = document.createElement('div');
       row.className = 'overview-row jurte';
-      const n = jurteCorners(j.type);
-      const side = jurteSideLength(j.type, j.w, j.h);
-      row.textContent = `${SYMBOLS[j.type].label} – ${n} Stangen · Seite ≈ ${fmt(side, 2)} m${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
+      const n = cornerCount(j);
+      const info = isOvalType(j.type)
+        ? `Länge ${fmt(j.w, 2)} m × Ø ${fmt(j.h, 1)} m · ${j.segs || 1} Segment(e)`
+        : `Seite ≈ ${fmt(jurteSideLength(j.type, j.w, j.h), 2)} m`;
+      row.textContent = `${SYMBOLS[j.type].label} – ${n} Stangen · ${info}${j.label && j.label !== SYMBOLS[j.type].label ? ` – ${j.label}` : ''}`;
       div.appendChild(row);
     }
   }
@@ -628,17 +630,27 @@ function updateProps() {
   setIfNotActive('#prop-h', el.h);
   setIfNotActive('#prop-rot', el.rotation || 0);
   const isJ = isJurteType(el.type);
-  $('#prop-w-label').textContent = isJ ? 'Ø (m)' : 'Breite (m)';
-  $('#prop-h-row').hidden = isJ;
+  const isO = isOvalType(el.type);
+  $('#prop-w-label').textContent = isJ && !isO ? 'Ø (m)' : 'Breite (m)';
+  $('#prop-w-row').hidden = isO;
+  $('#prop-h-row').hidden = isJ || isO;
   $('#prop-jurte-row').hidden = !isJ;
-  $('#prop-super-row').hidden = !isJ;
+  $('#prop-super-row').hidden = !isJ || isO;
   $('#prop-abspannung-row').hidden = !isJ;
+  $('#prop-kohte-row').hidden = el.type !== 'kohte';
+  $('#prop-segs-row').hidden = !isO;
+  if (el.type === 'kohte') setIfNotActive('#prop-kohte-sw', el.kohteSW || 's70');
+  if (isO) setIfNotActive('#prop-segs', el.segs || 1);
   if (isJ) {
     $('#prop-super').checked = el.super === true;
     $('#prop-abspannung').checked = el.abspannung === true;
-    const n = jurteCorners(el.type);
-    const side = jurteSideLength(el.type, el.w, el.h);
-    $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${fmt(side, 2)} m`;
+    const n = cornerCount(el);
+    if (isO) {
+      $('#prop-jurte').textContent = `${n} Stangen · Länge ${fmt(el.w, 2)} m × Ø ${fmt(el.h, 1)} m · ${el.segs || 1} Segment(e) à 157 cm`;
+    } else {
+      const side = jurteSideLength(el.type, el.w, el.h);
+      $('#prop-jurte').textContent = `${n} Eckstangen · Ø ${Math.min(el.w, el.h)} m · Seite ≈ ${fmt(side, 2)} m`;
+    }
   }
   const isP = isPlaneType(el.type);
   $('#prop-plane-row').hidden = !isP;
@@ -1344,6 +1356,17 @@ function bindToolbar() {
     const el = selectionId ? M.getElement(plan, selectionId) : null;
     if (el && isJurteType(el.type)) mutate(() => M.updateElement(plan, el.id, { abspannung: e.target.checked }));
   });
+  $('#prop-kohte-sw').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    if (el && el.type === 'kohte') mutate(() => M.updateElement(plan, el.id, { kohteSW: e.target.value }));
+  });
+  $('#prop-segs').addEventListener('change', (e) => {
+    const el = selectionId ? M.getElement(plan, selectionId) : null;
+    const v = parseInt(e.target.value, 10);
+    if (el && isOvalType(el.type) && Number.isFinite(v)) {
+      mutate(() => M.updateElement(plan, el.id, { ...ovalSize(el.type, v), segs: Math.max(1, Math.min(3, v)) }));
+    }
+  });
   $('#prop-side').addEventListener('change', (e) => {
     const el = selectionId ? M.getElement(plan, selectionId) : null;
     const v = parseInt(e.target.value, 10);
@@ -1459,8 +1482,8 @@ function renderPlansDialog() {
 }
 
 async function loadExample(variant) {
-  const file = variant === 'dreier' ? 'examples/dreier-jurte.json' : 'examples/beispiel-jurtenburg.json';
-  const label = variant === 'dreier' ? 'Dreier-Jurte' : 'Beispiel-Jurtenburg';
+  const file = variant === 'dreier' ? 'examples/dreier-jurte.json' : variant === 'achterdom' ? 'examples/achterdom.json' : 'examples/beispiel-jurtenburg.json';
+  const label = variant === 'dreier' ? 'Dreier-Jurte' : variant === 'achterdom' ? 'Achterdom' : 'Beispiel-Jurtenburg';
   try {
     const res = await fetch(file);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1513,7 +1536,10 @@ function commandActions() {
       const base = `${SYMBOLS[el.type]?.label || el.type}${el.label ? ` „${el.label}“` : ''} bei x ${fmt(el.x, 1)}, y ${fmt(el.y, 1)} · ${fmt(el.w, 1)} × ${fmt(el.h, 1)} m`;
       if (isJurteType(el.type)) {
         const spec = M.jurteSpec(el.type);
-        return { ok: true, message: `${base} · ${jurteCorners(el.type)} Eckstangen · Seite ${fmt(jurteSideLength(el.type, el.w, el.h), 2)} m · Mittelstange ${fmt(M.jurteHeight(el.type, Math.min(el.w, el.h)), 2)} m (Δ ${fmt(spec.delta, 2)} m, DN ${spec.dachneigung}°)` };
+        const dims = isOvalType(el.type)
+          ? `Länge ${fmt(el.w, 2)} m × Ø ${fmt(el.h, 1)} m · ${el.segs || 1} Segment(e) à 157 cm`
+          : `Seite ${fmt(jurteSideLength(el.type, el.w, el.h), 2)} m`;
+        return { ok: true, message: `${base} · ${cornerCount(el)} Stangen · ${dims} · Mittelstange ${fmt(M.jurteHeight(el.type, Math.min(el.w, el.h)), 2)} m (Δ ${fmt(spec.delta, 2)} m, DN ${spec.dachneigung}°)` };
       }
       return { ok: true, message: base };
     },

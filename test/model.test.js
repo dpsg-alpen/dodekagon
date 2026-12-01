@@ -6,9 +6,9 @@ import {
   resizeElement, rotateElement, duplicateElement, usedTypes, serializePlan,
   deserializePlan, snap, clamp, History, PLAN_VERSION, jurteSnap, jurteConnections, jurteStats,
   isPlaneType, planeSides, jurteVertex, nearestSide, planeGeometry, addPlane, nearestJurte,
-  stueckliste, jurteSpec, wallHeight, SUPER_WALL_HEIGHT, planeSpecOf, planeHeightM, PLANE_SPECS,
+  stueckliste, jurteSpec, wallHeight, SUPER_WALL_HEIGHT, planeSpecOf, planeHeightM, PLANE_SPECS, KOHTE_SW,
 } from '../js/model.js';
-import { isJurteType } from '../js/symbols.js';
+import { isJurteType, ovalSize } from '../js/symbols.js';
 import { SYMBOLS } from '../js/symbols.js';
 
 test('snap rundet auf das Raster', () => {
@@ -420,6 +420,42 @@ test('stueckliste: Super-Jurte mit 209-cm-Stäben', () => {
   assert.ok(joined.includes('12× Super-Aufstellstäbe min 209 cm'));
   assert.ok(joined.includes('Super-Doppelzeltbahn 323×209 cm'));
   assert.ok(joined.includes('Abspannseile min 300 cm'));
+});
+
+test('Kohte-Varianten S00/52–S70/99: Seitenwandhoehe + Serialisierung', () => {
+  const p = createPlan({ width: 300, height: 300 });
+  const k = addElement(p, 'kohte', { x: 50, y: 50 });
+  assert.equal(k.kohteSW, 's70', 'neue Kohten defaulten auf S70/99');
+  assert.equal(wallHeight(k), 0.7);
+  updateElement(p, k.id, { kohteSW: 's00' });
+  assert.equal(wallHeight(k), 0, 'S00/52 hat keine Seitenwand');
+  const p2 = deserializePlan(serializePlan(p));
+  assert.equal(getElement(p2, k.id).kohteSW, 's00', 'kohteSW muss serialisiert werden');
+  assert.equal(KOHTE_SW.s20, 0.2);
+  assert.equal(KOHTE_SW.s45, 0.45);
+});
+
+test('Oval-Varianten: Snap/Verbindungen ausgeschlossen, Segmente serialisiert, Stueckliste', () => {
+  const p = createPlan({ width: 300, height: 300, gridSize: 5 });
+  const j = addElement(p, 'jurte', { x: 50, y: 50 });
+  const t = addElement(p, 'theaterjurte', { x: 60, y: 50 });
+  assert.equal(jurteSnap(p, t, 56, 50), null, 'Ovale snappen nicht');
+  assert.equal(jurteConnections(p).length, 0, 'keine Verbindung Jurte–Oval');
+  updateElement(p, t.id, { segs: 3, ...ovalSize('theaterjurte', 3) });
+  assert.ok(Math.abs(t.w - 10.79) < 0.01);
+  const p2 = deserializePlan(serializePlan(p));
+  assert.equal(getElement(p2, t.id).segs, 3, 'segs muss serialisiert werden');
+  const joined = stueckliste(p).join('\n');
+  assert.ok(joined.includes('Zwischendachteil (Theaterplane)'), joined);
+  assert.ok(joined.includes('2 Halbjurtendächer'), joined);
+  assert.equal(rotateElement(p, t.id, 200).rotation, 180, 'Ovale drehen in 90°-Schritten');
+});
+
+test('Achterdom-Beispiel: 8 Jurten im Ring, 8 Ecken-Verbindungen', () => {
+  const p = deserializePlan(readFileSync(new URL('../examples/achterdom.json', import.meta.url), 'utf8'));
+  assert.equal(p.elements.filter((e) => e.type === 'jurte').length, 8);
+  assert.equal(jurteConnections(p).length, 8);
+  assert.ok(jurteConnections(p).every((c) => c.kind === 'corner'), 'Ring nur Ecke-an-Ecke');
 });
 
 test('Dreier-Jurte-Beispiel: 3 Jurten, 3 Kanten-Verbindungen', () => {

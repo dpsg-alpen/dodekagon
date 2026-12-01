@@ -1,4 +1,4 @@
-import { SYMBOLS, isJurteType, jurteCorners, jurteArea, jurteSideLength } from './symbols.js';
+import { SYMBOLS, isJurteType, isOvalType, jurteCorners, cornerCount, ovalSize, jurteArea, jurteSideLength } from './symbols.js';
 
 export const PLAN_VERSION = 1;
 export const MIN_SIZE = 1;
@@ -54,6 +54,8 @@ export function addElement(plan, type, pos) {
     rotation: 0,
     label: sym.defaultLabel || '',
     color: sym.color,
+    ...(sym.kohteSW ? { kohteSW: sym.kohteSW } : {}),
+    ...(sym.oval ? { segs: 1 } : {}),
   };
   plan.elements.push(el);
   return el;
@@ -213,9 +215,16 @@ export const JURTE_SPECS = {
   jurte: { d: 6, wall: 1.65, delta: 0.97, dachneigung: 21, rauchloch: 1.2, mittel: 2.9, stange: 420 },
   superjurte: { d: 8, wall: 1.65, delta: 1.52, dachneigung: 24, rauchloch: 1.27, mittel: 3.2, stange: 510 },
   gigajurte: { d: 9, wall: 1.65, delta: 1.85, dachneigung: 25, rauchloch: 1.27, mittel: 3.5, stange: 510 },
+  // Ovale Varianten (Wiki "Die Theaterjurte"/CAD): Grunddurchmesser wie Jurte/Kohte, pro Segment +157 cm
+  theaterjurte: { d: 6.08, wall: 1.65, delta: 0.97, dachneigung: 21, rauchloch: 1.2, mittel: 2.9, stange: 420 },
+  langkohte: { d: 4.1, wall: 1.65, delta: 1.0, dachneigung: 40, rauchloch: 0.6, mittel: 2.7, stange: 420 },
 };
 
+// Kohten-Varianten nach Wiki-CAD (Seitenwandhoehe in m; S20/53 = Erdstreifen ca. 20 cm)
+export const KOHTE_SW = { s00: 0, s20: 0.2, s45: 0.45, s70: 0.7 };
+
 export function wallHeight(el) {
+  if (el.type === 'kohte' && KOHTE_SW[el.kohteSW] !== undefined) return KOHTE_SW[el.kohteSW];
   const spec = jurteSpec(el.type);
   const wall = el.super ? SUPER_WALL_HEIGHT : spec.wall;
   return Math.round(((wall * Math.min(el.w, el.h)) / spec.d) * 100) / 100;
@@ -255,13 +264,18 @@ export function stueckliste(plan) {
     }
   }
   for (const [type, els] of Object.entries(byType)) {
-    const n = jurteCorners(type);
+    const n = cornerCount(els[0]);
     const spec = jurteSpec(type);
     const count = els.length;
     const superCount = els.filter((e) => e.super).length;
     const normalCount = count - superCount;
     const label = `${count}× ${SYMBOLS[type].label}`;
-    lines.push(`${label}: 1 Jurtendach Ø ${Math.round(spec.d * 100)} cm · Jurtenkreuz/Spinne ${n}-fach · Abdeckplane mit Rundleine · 2 Mittelstangen à ${spec.stange} cm · 1 Blockseilrolle · 2 Kunsthanfseile (300 + ${spec.stange === 420 ? 600 : 900} cm)`);
+    if (isOvalType(type)) {
+      const segSum = els.reduce((a, e) => a + (e.segs || 1), 0);
+      lines.push(`${label}: 2 Halbjurtendächer Ø ${Math.round(spec.d * 100)} cm · ${segSum}× Zwischendachteil (Theaterplane) à 157 cm · Oval-Abdeckplane · 2 Mittelstangen à ${spec.stange} cm · Jurtenkreuz/Spinne ${n}-fach`);
+    } else {
+      lines.push(`${label}: 1 Jurtendach Ø ${Math.round(spec.d * 100)} cm · Jurtenkreuz/Spinne ${n}-fach · Abdeckplane mit Rundleine · 2 Mittelstangen à ${spec.stange} cm · 1 Blockseilrolle · 2 Kunsthanfseile (300 + ${spec.stange === 420 ? 600 : 900} cm)`);
+    }
     if (normalCount) lines.push(`  ${normalCount * n}× Aufstellstäbe min 165 cm · ${(normalCount * n) / 2}× Doppelzeltbahn 323×165 cm (oder ${normalCount * 2 * n} Viereckbahnen)`);
     if (superCount) lines.push(`  ${superCount * n}× Super-Aufstellstäbe min 209 cm · ${(superCount * n) / 2}× Super-Doppelzeltbahn 323×209 cm (oder ${superCount * 2 * n} Super-Viereckplanen)`);
     lines.push(`  ${count * n}× Heringe · ${count * n}× Abspannseile min ${spec.stange === 420 ? 300 : 450} cm · ${count * n}× Erdnägel`);
@@ -297,13 +311,19 @@ function fmt2(n) {
 }
 
 export function explodedParts(plan, el) {
-  const n = jurteCorners(el.type);
+  const n = cornerCount(el);
   const d = Math.min(el.w, el.h);
+  const segs = el.segs || 1;
   const parts = [
     { kind: 'Mittelstange', count: 2, length: jurteHeight(el.type, d) },
     { kind: 'Eckstangen (Aufstellstäbe)', count: n, length: wallHeight(el) },
     { kind: 'Dachlatten 44×24 mm', count: n, length: roofSlopeLength(el) },
-    { kind: 'Jurtendach', count: 1, length: d },
+    ...(isOvalType(el.type)
+      ? [
+          { kind: 'Halbjurtendach', count: 2, length: d / 2 },
+          { kind: 'Zwischendachteil (Theaterplane) à 157 cm', count: segs, length: 1.57 },
+        ]
+      : [{ kind: 'Jurtendach', count: 1, length: d }]),
     { kind: 'Abdeckplane (Rauchloch)', count: 1, area: Math.PI * Math.pow((jurteSpec(el.type).rauchloch * d) / jurteSpec(el.type).d / 2, 2), length: (jurteSpec(el.type).rauchloch * d) / jurteSpec(el.type).d, width: 0 },
   ];
   for (const p of plan.elements) {
@@ -350,13 +370,13 @@ function norm360(a) {
 export function rotateElement(plan, id, deg) {
   const el = getElement(plan, id);
   if (!el) return null;
-  const step = isJurteType(el.type) ? 360 / jurteCorners(el.type) : 15;
+  const step = isOvalType(el.type) ? 90 : isJurteType(el.type) ? 360 / jurteCorners(el.type) : 15;
   el.rotation = norm360(Math.round(deg / step) * step);
   return el;
 }
 
 export function jurteSnap(plan, el, x, y) {
-  if (!el || !isJurteType(el.type)) return null;
+  if (!el || !isJurteType(el.type) || isOvalType(el.type)) return null; // Ovale snappen nicht an Ecken/Kanten
   const nA = jurteCorners(el.type);
   const stepA = 360 / nA;
   const r = Math.min(el.w, el.h) / 2;
@@ -364,7 +384,7 @@ export function jurteSnap(plan, el, x, y) {
   const threshold = Math.max(plan.gridSize, ap * 0.8);
   let best = null;
   for (const other of plan.elements) {
-    if (other === el || !isJurteType(other.type)) continue;
+    if (other === el || !isJurteType(other.type) || isOvalType(other.type)) continue;
     const nB = jurteCorners(other.type);
     const stepB = 360 / nB;
     const ro = Math.min(other.w, other.h) / 2;
@@ -428,9 +448,9 @@ export function jurteStats(plan) {
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const j of js) {
-    const n = jurteCorners(j.type);
+    const n = cornerCount(j);
     eckstangen += n;
-    mittelstangen += 1;
+    mittelstangen += isOvalType(j.type) ? 2 : 1;
     dachstangen += n;
     flaeche += jurteArea(j.type, j.w, j.h);
     const r = Math.min(j.w, j.h) / 2;
@@ -470,6 +490,7 @@ export function jurteConnections(plan) {
     for (let j = i + 1; j < js.length; j++) {
       const a = js[i];
       const b = js[j];
+      if (isOvalType(a.type) || isOvalType(b.type)) continue; // Ovale haben keine regelm. Kanten
       const na = jurteCorners(a.type);
       const nb = jurteCorners(b.type);
       const ra = Math.min(a.w, a.h) / 2;
@@ -537,6 +558,8 @@ export function deserializePlan(json) {
       ...(isJurteType(e.type) ? {
         ...(e.super === true ? { super: true } : {}),
         ...(e.abspannung === true ? { abspannung: true } : {}),
+        ...(isOvalType(e.type) ? { segs: Math.max(1, Math.min(3, Math.round(Number(e.segs) || 1))) } : {}),
+        ...(e.type === 'kohte' && KOHTE_SW[e.kohteSW] !== undefined ? { kohteSW: e.kohteSW } : {}),
       } : {}),
     }));
   return createPlan({
